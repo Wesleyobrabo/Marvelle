@@ -1,0 +1,125 @@
+'use client'
+
+import Image from 'next/image'
+import Link from 'next/link'
+import { useCart } from '@/components/cart/CartProvider'
+import { useLocale } from '@/components/i18n/LocaleProvider'
+import { SoftCard } from '@/components/ui/soft-card'
+import { formatMoney } from '@/lib/format'
+import type { Product } from '@/lib/shopify/types'
+import { cn } from '@/lib/utils'
+
+const quickAddBaseClass =
+  'items-center justify-center rounded-full text-[10px] font-medium uppercase tracking-[0.1em] transition-all duration-150 ease-editorial disabled:cursor-not-allowed disabled:opacity-40'
+
+/** Reserve the "New" badge exclusively for flagship launches so highlights stay meaningful. */
+const FEATURED_NEW_HANDLES = new Set(['hydra-veil-serum', 'nuit-repair-cream'])
+
+export function ProductCard({
+  product,
+  priority = false,
+}: {
+  product: Product
+  priority?: boolean
+}) {
+  const { addItem, addingVariantId } = useCart()
+  const { locale, dict } = useLocale()
+  const t = dict.product
+
+  const primaryImage = product.featuredImage ?? product.images[0] ?? null
+  const secondaryImage = product.images[1] ?? null
+  const quickAddVariant = product.variants.find((variant) => variant.availableForSale) ?? null
+  const isNew = product.tags.includes('new') && FEATURED_NEW_HANDLES.has(product.handle)
+  const isBestSeller = !isNew && product.tags.includes('best-sellers')
+  const soldOut = !product.availableForSale
+  const isAdding = quickAddVariant ? addingVariantId === quickAddVariant.id : false
+  const priceVaries =
+    product.priceRange.minVariantPrice.amount !== product.priceRange.maxVariantPrice.amount
+  const href = `/product/${product.handle}`
+
+  const handleQuickAdd = () => {
+    if (quickAddVariant) {
+      void addItem(quickAddVariant.id, 1, {
+        openDrawer: false,
+        label: product.title,
+      })
+    }
+  }
+
+  return (
+    <SoftCard
+      as="article"
+      interactive
+      className="group flex h-full flex-col overflow-hidden p-2.5 sm:p-3"
+    >
+      <div className="relative aspect-[4/5] w-full overflow-hidden rounded-[18px] bg-[#ffffff] sm:rounded-[20px]">
+        <Link href={href} tabIndex={-1} aria-hidden="true" className="absolute inset-0 block">
+          {primaryImage && (
+            <Image
+              src={primaryImage.url}
+              alt=""
+              fill
+              priority={priority}
+              sizes="(min-width: 1024px) 25vw, 50vw"
+              className={cn(
+                'object-cover transition-opacity duration-200 ease-editorial',
+                secondaryImage && 'lg:group-hover:opacity-0',
+              )}
+            />
+          )}
+          {secondaryImage && (
+            <Image
+              src={secondaryImage.url}
+              alt=""
+              fill
+              sizes="(min-width: 1024px) 25vw, 50vw"
+              className="object-cover opacity-0 transition-opacity duration-200 ease-editorial lg:group-hover:opacity-100"
+            />
+          )}
+        </Link>
+
+        {isNew && !soldOut && (
+          <span className="pointer-events-none absolute left-2.5 top-2.5 flex items-center gap-1.5 rounded-full bg-[#ffb300] px-2.5 py-1 text-[9px] font-semibold uppercase tracking-[0.12em] text-[#000000] shadow-sm">
+            <span aria-hidden="true" className="size-1.5 rounded-full bg-[#000000]" />
+            {t.newBadge}
+          </span>
+        )}
+
+        {isBestSeller && !soldOut && (
+          <span className="pointer-events-none absolute left-2.5 top-2.5 flex items-center gap-1.5 rounded-full bg-[#000000] px-2.5 py-1 text-[9px] font-semibold uppercase tracking-[0.12em] text-[#ffffff] shadow-sm">
+            <span aria-hidden="true" className="size-1.5 rounded-full bg-[#ffb300]" />
+            {locale === 'en' ? 'Best seller' : 'Mais vendido'}
+          </span>
+        )}
+      </div>
+
+      <div className="mt-2.5 flex flex-1 flex-col px-1">
+        <Link
+          href={href}
+          className="line-clamp-2 text-[11px] font-medium uppercase leading-snug tracking-[0.07em] text-foreground transition-colors duration-150 hover:text-foreground/65"
+        >
+          {product.title}
+        </Link>
+        <p className="mt-1 text-xs font-medium tabular-nums text-foreground/70">
+          {soldOut
+            ? t.soldOut
+            : `${priceVaries ? t.fromPrice : ''}${formatMoney(product.priceRange.minVariantPrice, locale)}`}
+        </p>
+      </div>
+
+      {/* Single accessible quick-add button (no DOM duplication) */}
+      <button
+        type="button"
+        onClick={handleQuickAdd}
+        disabled={soldOut || isAdding}
+        aria-label={t.quickAddAria(product.title, soldOut)}
+        className={cn(
+          quickAddBaseClass,
+          'mt-3 flex h-10 w-full border border-black/[0.08] bg-background/95 text-foreground shadow-[0_2px_8px_rgba(0,0,0,0.06)] hover:border-foreground hover:bg-foreground hover:text-background active:scale-[0.97] active:bg-foreground active:text-background',
+        )}
+      >
+        {soldOut ? t.soldOut : isAdding ? t.adding : t.quickAdd}
+      </button>
+    </SoftCard>
+  )
+}
