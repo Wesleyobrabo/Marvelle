@@ -55,8 +55,9 @@ export default clerkMiddleware(
       enabled: Boolean(process.env.NEXT_PUBLIC_CLERK_PROXY_URL),
     },
     contentSecurityPolicy: {
-      strict: true,
+      strict: false,
       directives: {
+        'script-src': ['self', 'unsafe-inline', 'https://va.vercel-scripts.com'],
         'img-src': [
           'self',
           'data:',
