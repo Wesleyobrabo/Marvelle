@@ -248,6 +248,7 @@ export function MobileThumbBar() {
           <button
             type="button"
             onClick={openCart}
+            aria-label={dict.nav.openBagAria(itemCount)}
             className={bagActive ? activePillClass : pillCellClass}
           >
             {bagActive && (

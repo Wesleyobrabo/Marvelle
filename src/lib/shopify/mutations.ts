@@ -1,3 +1,4 @@
+import { DEFAULT_LOCALE, toShopifyLanguage, type Locale } from '@/lib/i18n/config'
 import { isShopifyConfigured, normalizeCart, shopifyFetch, type RawCart } from './client'
 import type { Cart } from './types'
 
@@ -92,7 +93,7 @@ fragment CartFields on Cart {
 const CART_FRAGMENTS = [MONEY_FRAGMENT, IMAGE_FRAGMENT, CART_FRAGMENT].join('\n')
 
 export const CART_QUERY = `
-query Cart($cartId: ID!) @inContext(country: PT) {
+query Cart($cartId: ID!, $language: LanguageCode!) @inContext(language: $language, country: PT) {
   cart(id: $cartId) {
     ...CartFields
   }
@@ -101,7 +102,7 @@ ${CART_FRAGMENTS}
 `
 
 export const CART_CREATE_MUTATION = `
-mutation CartCreate($lines: [CartLineInput!]) @inContext(country: PT) {
+mutation CartCreate($lines: [CartLineInput!], $language: LanguageCode!) @inContext(language: $language, country: PT) {
   cartCreate(input: { lines: $lines }) {
     cart {
       ...CartFields
@@ -116,7 +117,7 @@ ${CART_FRAGMENTS}
 `
 
 export const CART_LINES_ADD_MUTATION = `
-mutation CartLinesAdd($cartId: ID!, $lines: [CartLineInput!]!) @inContext(country: PT) {
+mutation CartLinesAdd($cartId: ID!, $lines: [CartLineInput!]!, $language: LanguageCode!) @inContext(language: $language, country: PT) {
   cartLinesAdd(cartId: $cartId, lines: $lines) {
     cart {
       ...CartFields
@@ -131,7 +132,7 @@ ${CART_FRAGMENTS}
 `
 
 export const CART_LINES_UPDATE_MUTATION = `
-mutation CartLinesUpdate($cartId: ID!, $lines: [CartLineUpdateInput!]!) @inContext(country: PT) {
+mutation CartLinesUpdate($cartId: ID!, $lines: [CartLineUpdateInput!]!, $language: LanguageCode!) @inContext(language: $language, country: PT) {
   cartLinesUpdate(cartId: $cartId, lines: $lines) {
     cart {
       ...CartFields
@@ -146,7 +147,7 @@ ${CART_FRAGMENTS}
 `
 
 export const CART_LINES_REMOVE_MUTATION = `
-mutation CartLinesRemove($cartId: ID!, $lineIds: [ID!]!) @inContext(country: PT) {
+mutation CartLinesRemove($cartId: ID!, $lineIds: [ID!]!, $language: LanguageCode!) @inContext(language: $language, country: PT) {
   cartLinesRemove(cartId: $cartId, lineIds: $lineIds) {
     cart {
       ...CartFields
@@ -190,31 +191,41 @@ function assertCart(payload: CartPayload | undefined, operation: string): Cart {
 
 const MUTATION_OPTIONS = { cache: 'no-store' as const }
 
-export async function getCart(cartId: string): Promise<Cart | null> {
+export async function getCart(
+  cartId: string,
+  locale: Locale = DEFAULT_LOCALE,
+): Promise<Cart | null> {
   if (!isShopifyConfigured()) return null
 
   const data = await shopifyFetch<{ cart: RawCart | null }>({
     query: CART_QUERY,
-    variables: { cartId },
+    variables: { cartId, language: toShopifyLanguage(locale) },
     ...MUTATION_OPTIONS,
   })
 
   return normalizeCart(data.cart)
 }
 
-export async function cartCreate(lines: CartLineInput[] = []): Promise<Cart> {
+export async function cartCreate(
+  lines: CartLineInput[] = [],
+  locale: Locale = DEFAULT_LOCALE,
+): Promise<Cart> {
   const data = await shopifyFetch<{ cartCreate: CartPayload }>({
     query: CART_CREATE_MUTATION,
-    variables: { lines },
+    variables: { lines, language: toShopifyLanguage(locale) },
     ...MUTATION_OPTIONS,
   })
   return assertCart(data.cartCreate, 'cartCreate')
 }
 
-export async function cartLinesAdd(cartId: string, lines: CartLineInput[]): Promise<Cart> {
+export async function cartLinesAdd(
+  cartId: string,
+  lines: CartLineInput[],
+  locale: Locale = DEFAULT_LOCALE,
+): Promise<Cart> {
   const data = await shopifyFetch<{ cartLinesAdd: CartPayload }>({
     query: CART_LINES_ADD_MUTATION,
-    variables: { cartId, lines },
+    variables: { cartId, lines, language: toShopifyLanguage(locale) },
     ...MUTATION_OPTIONS,
   })
   return assertCart(data.cartLinesAdd, 'cartLinesAdd')
@@ -223,19 +234,24 @@ export async function cartLinesAdd(cartId: string, lines: CartLineInput[]): Prom
 export async function cartLinesUpdate(
   cartId: string,
   lines: CartLineUpdateInput[],
+  locale: Locale = DEFAULT_LOCALE,
 ): Promise<Cart> {
   const data = await shopifyFetch<{ cartLinesUpdate: CartPayload }>({
     query: CART_LINES_UPDATE_MUTATION,
-    variables: { cartId, lines },
+    variables: { cartId, lines, language: toShopifyLanguage(locale) },
     ...MUTATION_OPTIONS,
   })
   return assertCart(data.cartLinesUpdate, 'cartLinesUpdate')
 }
 
-export async function cartLinesRemove(cartId: string, lineIds: string[]): Promise<Cart> {
+export async function cartLinesRemove(
+  cartId: string,
+  lineIds: string[],
+  locale: Locale = DEFAULT_LOCALE,
+): Promise<Cart> {
   const data = await shopifyFetch<{ cartLinesRemove: CartPayload }>({
     query: CART_LINES_REMOVE_MUTATION,
-    variables: { cartId, lineIds },
+    variables: { cartId, lineIds, language: toShopifyLanguage(locale) },
     ...MUTATION_OPTIONS,
   })
   return assertCart(data.cartLinesRemove, 'cartLinesRemove')

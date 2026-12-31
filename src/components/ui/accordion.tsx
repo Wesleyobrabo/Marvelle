@@ -33,7 +33,7 @@ export function AccordionTrigger({
     <AccordionPrimitive.Header className="flex">
       <AccordionPrimitive.Trigger
         className={cn(
-          'flex flex-1 cursor-pointer items-center justify-between gap-4 py-4 text-left text-sm font-medium outline-none transition-colors focus-visible:outline focus-visible:outline-1 focus-visible:outline-offset-2 focus-visible:outline-foreground disabled:pointer-events-none disabled:opacity-60 data-panel-open:*:data-[slot=accordion-indicator]:rotate-180',
+          'flex flex-1 cursor-pointer items-center justify-between gap-4 py-4 text-left text-sm font-medium outline-none transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#ffb300] disabled:pointer-events-none disabled:opacity-60 data-panel-open:*:data-[slot=accordion-indicator]:rotate-180',
           className,
         )}
         data-slot="accordion-trigger"

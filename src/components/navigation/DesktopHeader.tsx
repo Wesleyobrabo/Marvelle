@@ -15,7 +15,7 @@ import { MegaMenu } from './MegaMenu'
 import { useOverlays } from './OverlayProvider'
 
 const navItemClass =
-  'eyebrow relative inline-flex h-9 items-center rounded-full px-3.5 text-foreground/80 transition-all duration-150 ease-editorial hover:bg-foreground/[0.05] hover:text-foreground active:scale-[0.97]'
+  'eyebrow mv-no-select relative inline-flex h-9 items-center rounded-full px-3.5 text-foreground/80 transition-all duration-150 ease-editorial hover:bg-foreground/[0.05] hover:text-foreground active:scale-[0.97]'
 
 export function DesktopHeader({ nav }: { nav: NavItem[] }) {
   const [openMenu, setOpenMenu] = useState<string | null>(null)
@@ -125,7 +125,7 @@ export function DesktopHeader({ nav }: { nav: NavItem[] }) {
           <button
             type="button"
             onClick={handleOpenSearch}
-            className="inline-flex h-9 items-center gap-2 rounded-full border border-black/[0.08] bg-[#ffffff] px-3.5 text-[11px] font-medium uppercase tracking-[0.08em] text-foreground transition-all duration-150 hover:bg-[#ffffff] active:scale-[0.97]"
+            className="mv-btn-3d-light mv-no-select inline-flex h-9 items-center gap-2 rounded-full px-3.5 text-[11px] font-medium uppercase tracking-[0.08em]"
           >
             <Search aria-hidden="true" className="size-3.5 text-foreground/70" strokeWidth={1.6} />
             <span>{dict.nav.search}</span>
@@ -161,7 +161,7 @@ export function DesktopHeader({ nav }: { nav: NavItem[] }) {
             type="button"
             onClick={handleOpenBag}
             aria-label={dict.nav.openBagAria(itemCount)}
-            className="inline-flex h-9 items-center gap-2 rounded-full bg-foreground px-4 text-[11px] font-medium uppercase tracking-[0.08em] text-background transition-all duration-150 hover:bg-primary-hover active:scale-[0.97]"
+            className="mv-btn-3d-dark mv-no-select inline-flex h-9 items-center gap-2 rounded-full px-4 text-[11px] font-medium uppercase tracking-[0.08em]"
           >
             <ShoppingBag aria-hidden="true" className="size-3.5" strokeWidth={1.6} />
             <span>{dict.nav.bag}</span>

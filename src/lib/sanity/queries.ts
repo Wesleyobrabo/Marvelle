@@ -21,7 +21,7 @@ import type {
 /* -------------------------------------------------------------------------- */
 
 export const SITE_SETTINGS_QUERY = defineQuery(`
-  *[_type == "siteSettings"][0]{
+  coalesce(*[_type == "siteSettings" && language == $locale][0], *[_type == "siteSettings"][0]){
     title,
     announcementMessages,
     freeShippingThreshold,
@@ -54,7 +54,7 @@ export const SITE_SETTINGS_QUERY = defineQuery(`
 `)
 
 export const HOME_PAGE_QUERY = defineQuery(`
-  *[_type == "homePage"][0]{
+  coalesce(*[_type == "homePage" && language == $locale][0], *[_type == "homePage"][0]){
     sections[]{
       _type,
       _key,
@@ -299,7 +299,11 @@ export const getSiteSettings = cache(
     }
 
     try {
-      const raw = await sanityFetch<RawSiteSettings | null>({ query: SITE_SETTINGS_QUERY })
+      const raw = await sanityFetch<RawSiteSettings | null>({
+        query: SITE_SETTINGS_QUERY,
+        params: { locale },
+        tags: ['sanity', `sanity-${locale}`],
+      })
       return raw ? adaptSiteSettings(raw) : fallback
     } catch (error) {
       console.error('[sanity] getSiteSettings failed — falling back to mock content.', error)
@@ -315,7 +319,11 @@ export async function getHomeSections(locale: Locale = DEFAULT_LOCALE): Promise<
   }
 
   try {
-    const raw = await sanityFetch<RawHomePage | null>({ query: HOME_PAGE_QUERY })
+    const raw = await sanityFetch<RawHomePage | null>({
+      query: HOME_PAGE_QUERY,
+      params: { locale },
+      tags: ['sanity', `sanity-${locale}`],
+    })
     const sections = raw ? adaptHomeSections(raw) : []
     return sections.length > 0 ? sections : fallback
   } catch (error) {

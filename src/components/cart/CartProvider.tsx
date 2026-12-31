@@ -20,11 +20,31 @@ import {
 } from '@/app/actions/cart'
 import { useLocale } from '@/components/i18n/LocaleProvider'
 import { notifyDock } from '@/lib/dock-notify'
-import type { Cart } from '@/lib/shopify/types'
+import type { Cart, CartLine } from '@/lib/shopify/types'
 import { CartToast, type CartToastData } from './CartToast'
 
-const GENERIC_ERROR = 'Something went wrong while updating your bag. Please try again.'
 const TOAST_DURATION_MS = 3400
+
+function recomputeCart(cart: Cart, nextLines: CartLine[]): Cart {
+  const totalQuantity = nextLines.reduce((sum, line) => sum + line.quantity, 0)
+  const subtotal = nextLines.reduce(
+    (sum, line) => sum + Number(line.cost.totalAmount.amount),
+    0,
+  )
+  const currencyCode = cart.cost.subtotalAmount.currencyCode
+  const formattedSubtotal = subtotal.toFixed(2)
+
+  return {
+    ...cart,
+    totalQuantity,
+    lines: nextLines,
+    cost: {
+      ...cart.cost,
+      subtotalAmount: { amount: formattedSubtotal, currencyCode },
+      totalAmount: { amount: formattedSubtotal, currencyCode },
+    },
+  }
+}
 
 type AddItemOptions = {
   openDrawer?: boolean
@@ -66,12 +86,13 @@ export function CartProvider({
   freeShippingThreshold: number
   children: ReactNode
 }) {
-  const { locale } = useLocale()
+  const { dict } = useLocale()
+  const t = dict.cart
   const { data, isLoading, mutate } = useSWR<Cart | null>(
     'marvelle-cart',
     () => getCartAction(),
     {
-      revalidateOnFocus: false,
+      revalidateOnFocus: true,
       revalidateOnReconnect: false,
       shouldRetryOnError: false,
     },
@@ -130,7 +151,7 @@ export function CartProvider({
       try {
         const result = await addToCartAction({ variantId, quantity })
         if (result.error || !result.cart) {
-          setError(result.error ?? 'Unable to add this item. Please try again.')
+          setError(result.error ?? t.unableToAdd)
           setIsOpen(true)
           return false
         }
@@ -142,93 +163,128 @@ export function CartProvider({
           showToast(options?.label)
           notifyDock({
             kind: 'bag',
-            message:
-              locale === 'en'
-                ? options?.label
-                  ? `Added · ${options.label}`
-                  : 'Added to bag'
-                : options?.label
-                  ? `No Saco · ${options.label}`
-                  : 'Adicionado ao Saco',
+            message: options?.label
+              ? t.addedToastWithLabel(options.label)
+              : t.addedToast,
             action: 'cart',
           })
         }
         return true
       } catch (caughtError) {
         console.error('[cart] addItem failed:', caughtError)
-        setError(GENERIC_ERROR)
+        setError(t.genericError)
         setIsOpen(true)
         return false
       } finally {
         setAddingVariantId(null)
       }
     },
-    [mutate, dismissToast, showToast, locale],
+    [mutate, dismissToast, showToast, t],
   )
 
   const updateItem = useCallback(
     async (lineId: string, quantity: number): Promise<void> => {
-      if (quantity === 0) {
-        setPendingLineIds((current) =>
-          current.includes(lineId) ? current : [...current, lineId],
-        )
-        setError(null)
-        try {
-          const result = await removeCartLineAction({ lineId })
-          if (result.error) setError(result.error)
-          else await mutate(result.cart, { revalidate: false })
-        } catch (caughtError) {
-          console.error('[cart] updateItem (remove) failed:', caughtError)
-          setError(GENERIC_ERROR)
-        } finally {
-          setPendingLineIds((current) => current.filter((id) => id !== lineId))
-        }
-        return
-      }
-
+      const previousCart = data ?? null
       setPendingLineIds((current) =>
         current.includes(lineId) ? current : [...current, lineId],
       )
       setError(null)
+
+      if (previousCart) {
+        const nextLines =
+          quantity === 0
+            ? previousCart.lines.filter((line) => line.id !== lineId)
+            : previousCart.lines.map((line) => {
+                if (line.id !== lineId) return line
+                const unitPrice = Number(line.merchandise.price.amount)
+                return {
+                  ...line,
+                  quantity,
+                  cost: {
+                    totalAmount: {
+                      ...line.cost.totalAmount,
+                      amount: (unitPrice * quantity).toFixed(2),
+                    },
+                  },
+                }
+              })
+        const optimisticCart = recomputeCart(previousCart, nextLines)
+        void mutate(optimisticCart, { revalidate: false })
+      }
+
       try {
-        const result = await updateCartLineAction({ lineId, quantity })
-        if (result.error) setError(result.error)
-        else await mutate(result.cart, { revalidate: false })
+        const result =
+          quantity === 0
+            ? await removeCartLineAction({ lineId })
+            : await updateCartLineAction({ lineId, quantity })
+        if (result.error) {
+          await mutate(previousCart, { revalidate: false })
+          setError(result.error)
+        } else {
+          await mutate(result.cart, { revalidate: false })
+        }
       } catch (caughtError) {
-        console.error('[cart] updateItem failed:', caughtError)
-        setError(GENERIC_ERROR)
+        console.error(
+          quantity === 0 ? '[cart] updateItem (remove) failed:' : '[cart] updateItem failed:',
+          caughtError,
+        )
+        await mutate(previousCart, { revalidate: false })
+        setError(t.genericError)
       } finally {
         setPendingLineIds((current) => current.filter((id) => id !== lineId))
       }
     },
-    [mutate],
+    [data, mutate, t.genericError],
   )
 
   const removeItem = useCallback(
     async (lineId: string): Promise<void> => {
+      const previousCart = data ?? null
       setPendingLineIds((current) =>
         current.includes(lineId) ? current : [...current, lineId],
       )
       setError(null)
+
+      if (previousCart) {
+        const optimisticCart = recomputeCart(
+          previousCart,
+          previousCart.lines.filter((line) => line.id !== lineId),
+        )
+        void mutate(optimisticCart, { revalidate: false })
+      }
+
       try {
         const result = await removeCartLineAction({ lineId })
-        if (result.error) setError(result.error)
-        else await mutate(result.cart, { revalidate: false })
+        if (result.error) {
+          await mutate(previousCart, { revalidate: false })
+          setError(result.error)
+        } else {
+          await mutate(result.cart, { revalidate: false })
+        }
       } catch (caughtError) {
         console.error('[cart] removeItem failed:', caughtError)
-        setError(GENERIC_ERROR)
+        await mutate(previousCart, { revalidate: false })
+        setError(t.genericError)
       } finally {
         setPendingLineIds((current) => current.filter((id) => id !== lineId))
       }
     },
-    [mutate],
+    [data, mutate, t.genericError],
   )
 
   const clearCart = useCallback(async (): Promise<boolean> => {
+    const previousCart = data ?? null
     setError(null)
+
+    if (previousCart) {
+      const optimisticCart = recomputeCart(previousCart, [])
+      void mutate(optimisticCart, { revalidate: false })
+    }
+
     try {
       const result = await clearCartAction()
       if (result.error) {
+        await mutate(previousCart, { revalidate: false })
         setError(result.error)
         return false
       }
@@ -236,10 +292,11 @@ export function CartProvider({
       return true
     } catch (caughtError) {
       console.error('[cart] clearCart failed:', caughtError)
-      setError(GENERIC_ERROR)
+      await mutate(previousCart, { revalidate: false })
+      setError(t.genericError)
       return false
     }
-  }, [mutate])
+  }, [data, mutate, t.genericError])
 
   const value = useMemo<CartContextValue>(
     () => ({

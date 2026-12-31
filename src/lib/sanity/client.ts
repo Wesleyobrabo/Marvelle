@@ -13,7 +13,7 @@ const sanityClient = projectId
       projectId,
       dataset,
       apiVersion,
-      useCdn: true,
+      useCdn: false,
       perspective: 'published',
       stega: false,
     })
@@ -49,5 +49,6 @@ export async function sanityFetch<T>({
 
   return sanityClient.fetch<T>(query, params, {
     next: { tags, revalidate },
+    signal: AbortSignal.timeout(8000),
   })
 }

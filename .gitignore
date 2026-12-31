@@ -26,3 +26,11 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# testing & qa
+/coverage
+/playwright-report
+/test-results
+
+# sentry
+.sentryclirc

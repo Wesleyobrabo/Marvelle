@@ -15,7 +15,8 @@ import {
   EMPTY_FILTERS,
   filterAndSortProducts,
   filterProducts,
-  formatCategoryLabel,
+  formatFilterValueLabel,
+  parseFilterParam,
   toggleValue,
   type FilterGroupKey,
   type FilterState,
@@ -36,18 +37,13 @@ export function CollectionBrowser({ products }: { products: Product[] }) {
   const [draftFilters, setDraftFilters] = useState<FilterState>(EMPTY_FILTERS)
   const [draftSort, setDraftSort] = useState<SortValue>('featured')
 
-  // Restore filters/sort from URL search params (preserves state on back navigation)
+  // Restore filters/sort from URL search params (accepts canonical keys and legacy localized aliases)
   useEffect(() => {
     const params = new URLSearchParams(window.location.search)
-    const parseList = (key: string) =>
-      (params.get(key) ?? '')
-        .split(',')
-        .map((v) => v.trim())
-        .filter(Boolean)
     const nextFilters: FilterState = {
-      categories: parseList('cat'),
-      colors: parseList('color'),
-      sizes: parseList('size'),
+      categories: parseFilterParam('categories', params.get('cat')),
+      colors: parseFilterParam('colors', params.get('color')),
+      sizes: parseFilterParam('sizes', params.get('size')),
     }
     const rawSort = params.get('sort') as SortValue | null
     const validSorts: SortValue[] = ['featured', 'price-asc', 'price-desc', 'name-asc']
@@ -60,14 +56,18 @@ export function CollectionBrowser({ products }: { products: Product[] }) {
     setUrlHydrated(true)
   }, [])
 
-  // Keep URL search params synchronized without triggering full navigation
+  // Keep URL search params synchronized without triggering full navigation (preserving unrelated params like `q`)
   useEffect(() => {
     if (!urlHydrated) return
-    const params = new URLSearchParams()
+    const params = new URLSearchParams(window.location.search)
     if (filters.categories.length) params.set('cat', filters.categories.join(','))
+    else params.delete('cat')
     if (filters.colors.length) params.set('color', filters.colors.join(','))
+    else params.delete('color')
     if (filters.sizes.length) params.set('size', filters.sizes.join(','))
+    else params.delete('size')
     if (sort !== 'featured') params.set('sort', sort)
+    else params.delete('sort')
     const query = params.toString()
     const nextUrl = query ? `${window.location.pathname}?${query}` : window.location.pathname
     window.history.replaceState(null, '', nextUrl)
@@ -140,17 +140,17 @@ export function CollectionBrowser({ products }: { products: Product[] }) {
       : []),
     ...filters.categories.map((value) => ({
       key: `category-${value}`,
-      label: formatCategoryLabel(value, locale),
+      label: formatFilterValueLabel('categories', value, locale, options.labels),
       onRemove: () => toggleFilter('categories', value),
     })),
     ...filters.colors.map((value) => ({
       key: `color-${value}`,
-      label: value,
+      label: formatFilterValueLabel('colors', value, locale, options.labels),
       onRemove: () => toggleFilter('colors', value),
     })),
     ...filters.sizes.map((value) => ({
       key: `size-${value}`,
-      label: value,
+      label: formatFilterValueLabel('sizes', value, locale, options.labels),
       onRemove: () => toggleFilter('sizes', value),
     })),
   ]
@@ -183,7 +183,7 @@ export function CollectionBrowser({ products }: { products: Product[] }) {
                   >
                     {category === ALL_CATEGORIES_ID
                       ? dict.common.viewAllTitle
-                      : formatCategoryLabel(category, locale)}
+                      : formatFilterValueLabel('categories', category, locale, options.labels)}
                   </button>
                 ))}
               </AnimatedBackground>

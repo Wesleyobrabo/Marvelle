@@ -3,7 +3,7 @@
 import { AnimatePresence, motion } from 'motion/react'
 import Image from 'next/image'
 import Link from 'next/link'
-import { useEffect, useMemo, useRef, useState, type TouchEvent } from 'react'
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type TouchEvent } from 'react'
 import { useLocale } from '@/components/i18n/LocaleProvider'
 import { buttonClasses } from '@/components/ui/button'
 import { SoftCard } from '@/components/ui/soft-card'
@@ -24,18 +24,18 @@ type HeroSlide = {
 }
 
 const slideVariants = {
-  enter: {
-    x: '-100%',
+  enter: (direction: number) => ({
+    x: direction >= 0 ? '100%' : '-100%',
     opacity: 0.85,
-  },
+  }),
   center: {
     x: '0%',
     opacity: 1,
   },
-  exit: {
-    x: '100%',
+  exit: (direction: number) => ({
+    x: direction >= 0 ? '-100%' : '100%',
     opacity: 0.85,
-  },
+  }),
 }
 
 export function HeroSection({ section }: { section: HeroSectionData }) {
@@ -96,16 +96,25 @@ export function HeroSection({ section }: { section: HeroSectionData }) {
     [section, isEn],
   )
 
-  const [activeIndex, setActiveIndex] = useState(0)
+  const [[activeIndex, direction], setSlide] = useState<[number, number]>([0, 1])
   const [paused, setPaused] = useState(false)
   const touchStartX = useRef<number | null>(null)
+  const tabRefs = useRef<(HTMLButtonElement | null)[]>([])
+
+  const goToSlide = (nextIndex: number, nextDirection?: number) => {
+    setSlide(([current]) => {
+      const normalized = ((nextIndex % slides.length) + slides.length) % slides.length
+      const dir = nextDirection ?? (normalized >= current ? 1 : -1)
+      return [normalized, dir]
+    })
+  }
 
   useEffect(() => {
     if (paused || slides.length <= 1) return
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
 
     const timer = window.setInterval(() => {
-      setActiveIndex((current) => (current + 1) % slides.length)
+      setSlide(([current]) => [(current + 1) % slides.length, 1])
     }, SLIDE_INTERVAL_MS)
 
     return () => window.clearInterval(timer)
@@ -126,11 +135,34 @@ export function HeroSection({ section }: { section: HeroSectionData }) {
     const deltaX = endX - startX
     if (Math.abs(deltaX) < 40) return
 
-    setActiveIndex((current) =>
-      deltaX > 0
-        ? (current + 1) % slides.length
-        : (current - 1 + slides.length) % slides.length,
-    )
+    if (deltaX < 0) {
+      setSlide(([current]) => [(current + 1) % slides.length, 1])
+    } else {
+      setSlide(([current]) => [(current - 1 + slides.length) % slides.length, -1])
+    }
+  }
+
+  const handleTablistKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (event.key === 'ArrowRight') {
+      event.preventDefault()
+      const next = (activeIndex + 1) % slides.length
+      goToSlide(next, 1)
+      tabRefs.current[next]?.focus()
+    } else if (event.key === 'ArrowLeft') {
+      event.preventDefault()
+      const prev = (activeIndex - 1 + slides.length) % slides.length
+      goToSlide(prev, -1)
+      tabRefs.current[prev]?.focus()
+    } else if (event.key === 'Home') {
+      event.preventDefault()
+      goToSlide(0, -1)
+      tabRefs.current[0]?.focus()
+    } else if (event.key === 'End') {
+      event.preventDefault()
+      const last = slides.length - 1
+      goToSlide(last, 1)
+      tabRefs.current[last]?.focus()
+    }
   }
 
   const activeSlide = slides[activeIndex] ?? slides[0]
@@ -150,9 +182,10 @@ export function HeroSection({ section }: { section: HeroSectionData }) {
         onTouchEnd={handleTouchEnd}
       >
         <div className="relative h-[calc(100svh-185px)] max-h-[760px] min-h-[470px] w-full overflow-hidden rounded-[20px] bg-surface sm:rounded-[22px] lg:h-[calc(100svh-160px)]">
-          <AnimatePresence initial={false} mode="sync">
+          <AnimatePresence initial={false} mode="sync" custom={direction}>
             <motion.div
               key={activeSlide.id}
+              custom={direction}
               variants={slideVariants}
               initial="enter"
               animate="center"
@@ -240,27 +273,37 @@ export function HeroSection({ section }: { section: HeroSectionData }) {
           <div
             role="tablist"
             aria-label={isEn ? 'Featured highlights' : 'Destaques'}
-            className="absolute bottom-4 right-5 z-10 flex items-center gap-2 sm:bottom-6 sm:right-8 lg:right-12"
+            onKeyDown={handleTablistKeyDown}
+            className="absolute bottom-2 right-2 z-10 flex items-center sm:bottom-4 sm:right-5 lg:right-9"
           >
             {slides.map((slide, index) => {
               const isActive = index === activeIndex
               return (
                 <button
                   key={slide.id}
+                  ref={(el) => {
+                    tabRefs.current[index] = el
+                  }}
                   type="button"
                   role="tab"
+                  tabIndex={isActive ? 0 : -1}
                   aria-selected={isActive}
                   aria-label={`${index + 1} / ${slides.length}`}
-                  onClick={() => setActiveIndex(index)}
-                  className={cn(
-                    'h-2 rounded-full transition-all duration-300 ease-editorial',
-                    isActive
-                      ? 'w-7 bg-[#ffb300]'
-                      : activeSlide.textColor === 'white'
-                        ? 'w-2 bg-white/45 hover:bg-white/80'
-                        : 'w-2 bg-black/30 hover:bg-black/60',
-                  )}
-                />
+                  onClick={() => goToSlide(index)}
+                  className="mv-no-select flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full"
+                >
+                  <span
+                    aria-hidden="true"
+                    className={cn(
+                      'block h-2 rounded-full transition-all duration-300 ease-editorial',
+                      isActive
+                        ? 'w-7 bg-[#ffb300]'
+                        : activeSlide.textColor === 'white'
+                          ? 'w-2 bg-white/45 hover:bg-white/80'
+                          : 'w-2 bg-black/30 hover:bg-black/60',
+                    )}
+                  />
+                </button>
               )
             })}
           </div>

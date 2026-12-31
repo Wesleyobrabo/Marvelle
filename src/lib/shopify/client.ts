@@ -54,6 +54,7 @@ export async function shopifyFetch<T>({
       'X-Shopify-Storefront-Access-Token': STOREFRONT_ACCESS_TOKEN as string,
     },
     body: JSON.stringify({ query, variables }),
+    signal: AbortSignal.timeout(8000),
     ...(cache ? { cache } : { next: { tags, revalidate } }),
   }
 
@@ -166,11 +167,10 @@ export type RawCart = {
 }
 
 function normalizeMoney(money: RawMoney): Money {
-  const currencyCode =
-    process.env.SHOPIFY_RESPECT_RAW_CURRENCY === 'true'
-      ? money.currencyCode || DEFAULT_CURRENCY
-      : DEFAULT_CURRENCY
-  return { amount: money.amount, currencyCode }
+  return {
+    amount: money.amount,
+    currencyCode: money.currencyCode || DEFAULT_CURRENCY,
+  }
 }
 
 function normalizeImage(image: RawImage | null | undefined): ProductImage | null {

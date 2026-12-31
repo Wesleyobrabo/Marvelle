@@ -1,15 +1,41 @@
 import { NextResponse } from 'next/server'
 import { getProductReviews, submitProductReview } from '@/lib/judgeme/client'
+import { checkRateLimit, getClientIp } from '@/lib/rate-limit'
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/
+const PRODUCT_ID_PATTERN = /^[a-zA-Z0-9:/_-]{1,120}$/
+const HANDLE_PATTERN = /^[a-z0-9-]{1,120}$/
+
+const REVIEWS_GET_RATE_LIMIT = { limit: 60, windowMs: 60 * 1000 }
+const REVIEWS_POST_RATE_LIMIT = { limit: 5, windowMs: 15 * 60 * 1000 }
 
 export async function GET(request: Request) {
+  const ip = getClientIp(request.headers)
+  const limitResult = await checkRateLimit(`reviews:get:${ip}`, REVIEWS_GET_RATE_LIMIT)
+  if (!limitResult.allowed) {
+    return NextResponse.json(
+      { error: 'Too many requests.' },
+      {
+        status: 429,
+        headers: { 'Retry-After': String(limitResult.retryAfterSeconds) },
+      },
+    )
+  }
+
   const { searchParams } = new URL(request.url)
-  const productId = searchParams.get('productId') ?? ''
-  const handle = searchParams.get('handle') ?? ''
+  const productId = (searchParams.get('productId') ?? '').trim()
+  const handle = (searchParams.get('handle') ?? '').trim()
 
   if (!productId && !handle) {
     return NextResponse.json({ error: 'Missing product identifier.' }, { status: 400 })
+  }
+
+  if (productId && !PRODUCT_ID_PATTERN.test(productId)) {
+    return NextResponse.json({ error: 'Invalid product identifier.' }, { status: 400 })
+  }
+
+  if (handle && !HANDLE_PATTERN.test(handle)) {
+    return NextResponse.json({ error: 'Invalid product handle.' }, { status: 400 })
   }
 
   const summary = await getProductReviews({ productId, handle })
@@ -17,6 +43,18 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
+  const ip = getClientIp(request.headers)
+  const limitResult = await checkRateLimit(`reviews:post:${ip}`, REVIEWS_POST_RATE_LIMIT)
+  if (!limitResult.allowed) {
+    return NextResponse.json(
+      { error: 'Too many requests.' },
+      {
+        status: 429,
+        headers: { 'Retry-After': String(limitResult.retryAfterSeconds) },
+      },
+    )
+  }
+
   let payload: Record<string, unknown>
   try {
     payload = (await request.json()) as Record<string, unknown>
@@ -43,8 +81,8 @@ export async function POST(request: Request) {
 
   if (
     !productId ||
-    productId.length > 120 ||
-    handle.length > 120 ||
+    !PRODUCT_ID_PATTERN.test(productId) ||
+    (handle && !HANDLE_PATTERN.test(handle)) ||
     name.length < 2 ||
     name.length > 120 ||
     !EMAIL_PATTERN.test(email) ||

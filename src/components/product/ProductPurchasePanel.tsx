@@ -1,10 +1,12 @@
 'use client'
 
-import { ArrowLeft } from 'lucide-react'
+import { ArrowLeft, Minus, Plus } from 'lucide-react'
 import Link from 'next/link'
 import { useMemo, useState } from 'react'
 import { useCart } from '@/components/cart/CartProvider'
 import { useLocale } from '@/components/i18n/LocaleProvider'
+import { useCookieConsent } from '@/components/legal/CookieConsent'
+import { WishlistButton } from '@/components/product/WishlistButton'
 import {
   Accordion,
   AccordionItem,
@@ -14,41 +16,46 @@ import {
 import { AnimatedBackground } from '@/components/ui/animated-background'
 import { buttonClasses } from '@/components/ui/button'
 import { formatMoney, moneyFromAmount } from '@/lib/format'
-import type { Product, ProductVariant } from '@/lib/shopify/types'
+import type { Product } from '@/lib/shopify/types'
 import { cn } from '@/lib/utils'
 
-const SHIPPING_COPY =
-  'Complimentary shipping on all orders over {threshold}. Orders leave our Porto studio within 1–2 business days and arrive in 2–4 business days across Portugal and the EU. Every order includes two complimentary samples.'
-
-const RETURNS_COPY =
-  'If a formula is not right for you, request a return within 30 days of delivery provided the product is at least 50% full. Email care@marvelle.com and our client care team will arrange a prepaid return label.'
-
-function selectionFromVariant(variant: ProductVariant | undefined): Record<string, string> {
-  const selection: Record<string, string> = {}
-  variant?.selectedOptions.forEach((option) => {
-    selection[option.name] = option.value
-  })
-  return selection
-}
+const MIN_QUANTITY = 1
+const MAX_QUANTITY = 10
 
 export function ProductPurchasePanel({
   product,
   freeShippingThreshold,
   backHref = '/collection/all',
+  selectedVariantId: controlledVariantId,
+  onVariantChange,
 }: {
   product: Product
   freeShippingThreshold: number
   backHref?: string
+  selectedVariantId?: string | null
+  onVariantChange?: (variantId: string) => void
 }) {
   const { addItem, addingVariantId } = useCart()
   const { locale, dict } = useLocale()
+  const { isBannerOpen } = useCookieConsent()
   const t = dict.product
 
   const initialVariant =
     product.variants.find((variant) => variant.availableForSale) ?? product.variants[0]
-  const [selection, setSelection] = useState<Record<string, string>>(() =>
-    selectionFromVariant(initialVariant),
+  const [internalVariantId, setInternalVariantId] = useState<string | null>(
+    () => initialVariant?.id ?? null,
   )
+  const [quantity, setQuantity] = useState(MIN_QUANTITY)
+
+  const selectedVariantId =
+    controlledVariantId !== undefined ? controlledVariantId : internalVariantId
+
+  const setSelectedVariantId = (variantId: string) => {
+    if (controlledVariantId === undefined) {
+      setInternalVariantId(variantId)
+    }
+    onVariantChange?.(variantId)
+  }
 
   const visibleOptions = useMemo(
     () => product.options.filter((option) => option.values.length > 1),
@@ -58,11 +65,18 @@ export function ProductPurchasePanel({
 
   const selectedVariant = useMemo(
     () =>
-      product.variants.find((variant) =>
-        variant.selectedOptions.every((option) => selection[option.name] === option.value),
-      ) ?? initialVariant,
-    [product.variants, selection, initialVariant],
+      product.variants.find((variant) => variant.id === selectedVariantId) ??
+      initialVariant,
+    [product.variants, selectedVariantId, initialVariant],
   )
+
+  const selectedOptions = useMemo(() => {
+    const map: Record<string, string> = {}
+    selectedVariant?.selectedOptions.forEach((option) => {
+      map[option.name] = option.value
+    })
+    return map
+  }, [selectedVariant])
 
   const paragraphs = useMemo(
     () =>
@@ -88,28 +102,34 @@ export function ProductPurchasePanel({
         variant.selectedOptions.every((option) =>
           option.name === optionName
             ? option.value === value
-            : selection[option.name] === option.value,
+            : selectedOptions[option.name] === option.value,
         ),
     )
 
   const selectOption = (optionName: string, value: string) => {
     if (!isOptionValueAvailable(optionName, value)) return
-    setSelection((current) => {
-      const next = { ...current, [optionName]: value }
-      const match = product.variants.find((variant) =>
-        variant.selectedOptions.every((option) => next[option.name] === option.value),
-      )
-      if (match) return next
+    const exactMatch = product.variants.find(
+      (variant) =>
+        variant.availableForSale &&
+        variant.selectedOptions.every((option) =>
+          option.name === optionName
+            ? option.value === value
+            : selectedOptions[option.name] === option.value,
+        ),
+    )
+    if (exactMatch) {
+      setSelectedVariantId(exactMatch.id)
+      return
+    }
 
-      const fallback = product.variants.find(
-        (variant) =>
-          variant.availableForSale &&
-          variant.selectedOptions.some(
-            (option) => option.name === optionName && option.value === value,
-          ),
-      )
-      return fallback ? selectionFromVariant(fallback) : next
-    })
+    const fallback = product.variants.find(
+      (variant) =>
+        variant.availableForSale &&
+        variant.selectedOptions.some(
+          (option) => option.name === optionName && option.value === value,
+        ),
+    )
+    if (fallback) setSelectedVariantId(fallback.id)
   }
 
   const isAdding = Boolean(selectedVariant && addingVariantId === selectedVariant.id)
@@ -117,7 +137,7 @@ export function ProductPurchasePanel({
   const canAdd = Boolean(selectedVariant?.availableForSale) && !isAdding
 
   const handleAdd = () => {
-    if (selectedVariant?.availableForSale) void addItem(selectedVariant.id)
+    if (selectedVariant?.availableForSale) void addItem(selectedVariant.id, quantity)
   }
 
   const addLabel = isAdding ? t.adding : soldOut ? t.soldOut : t.addToBag
@@ -131,9 +151,16 @@ export function ProductPurchasePanel({
             <span aria-hidden="true" className="size-1.5 rounded-full bg-foreground" />
             {product.productType}
           </p>
-          <h1 className="text-balance text-3xl font-medium tracking-tight lg:text-4xl">
-            {product.title}
-          </h1>
+          <div className="flex items-start justify-between gap-3">
+            <h1 className="text-balance text-3xl font-medium tracking-tight lg:text-4xl">
+              {product.title}
+            </h1>
+            <WishlistButton
+              productHandle={product.handle}
+              productTitle={product.title}
+              className="mv-soft-raised-sm size-11 shrink-0"
+            />
+          </div>
           <div className="flex items-baseline gap-3">
             <p className="text-lg font-medium tabular-nums">{formatMoney(price, locale)}</p>
             {hasDiscount && compareAtPrice && (
@@ -163,12 +190,12 @@ export function ProductPurchasePanel({
                     {option.name}
                   </p>
                   <p className="text-xs text-muted-foreground">
-                    {selection[option.name]}
+                    {selectedOptions[option.name]}
                   </p>
                 </div>
                 <div className="flex flex-wrap gap-2">
                   <AnimatedBackground
-                    value={selection[option.name]}
+                    value={selectedOptions[option.name]}
                     onValueChange={(value) => {
                       if (value) selectOption(option.name, value)
                     }}
@@ -180,7 +207,7 @@ export function ProductPurchasePanel({
                     }}
                   >
                     {option.values.map((value) => {
-                      const selected = selection[option.name] === value
+                      const selected = selectedOptions[option.name] === value
                       const available = isOptionValueAvailable(option.name, value)
                       return (
                         <button
@@ -190,7 +217,7 @@ export function ProductPurchasePanel({
                           disabled={!available}
                           aria-pressed={selected}
                           className={cn(
-                            'h-11 min-w-11 shrink-0 whitespace-nowrap rounded-full px-4 text-[11px] font-semibold uppercase tracking-[0.08em] transition-all duration-150 ease-editorial',
+                            'mv-no-select h-11 min-w-11 shrink-0 whitespace-nowrap rounded-full px-4 text-[11px] font-semibold uppercase tracking-[0.08em] transition-all duration-150 ease-editorial',
                             selected ? 'mv-btn-3d-dark' : 'mv-btn-3d-light',
                             !available &&
                               'cursor-not-allowed opacity-40 line-through',
@@ -208,13 +235,47 @@ export function ProductPurchasePanel({
         )}
 
         <div className="flex flex-col gap-3">
+          <div className="flex items-center justify-between gap-4">
+            <span className="eyebrow text-muted-foreground">{t.quantityLabel}</span>
+            <div
+              role="group"
+              aria-label={dict.cart.quantityAria(product.title)}
+              className="mv-soft-inset inline-flex items-center gap-1 rounded-full p-1"
+            >
+              <button
+                type="button"
+                onClick={() => setQuantity((current) => Math.max(MIN_QUANTITY, current - 1))}
+                disabled={soldOut || quantity <= MIN_QUANTITY}
+                aria-label={dict.cart.decreaseQty}
+                className="mv-soft-raised-sm mv-no-select flex size-9 items-center justify-center rounded-full text-foreground transition-transform duration-150 ease-editorial active:scale-95 disabled:cursor-not-allowed disabled:opacity-35"
+              >
+                <Minus aria-hidden="true" className="size-3.5" strokeWidth={1.6} />
+              </button>
+              <span
+                aria-live="polite"
+                className="flex h-9 w-9 items-center justify-center text-xs font-semibold tabular-nums text-foreground"
+              >
+                {quantity}
+              </span>
+              <button
+                type="button"
+                onClick={() => setQuantity((current) => Math.min(MAX_QUANTITY, current + 1))}
+                disabled={soldOut || quantity >= MAX_QUANTITY}
+                aria-label={dict.cart.increaseQty}
+                className="mv-soft-raised-sm mv-no-select flex size-9 items-center justify-center rounded-full text-foreground transition-transform duration-150 ease-editorial active:scale-95 disabled:cursor-not-allowed disabled:opacity-35"
+              >
+                <Plus aria-hidden="true" className="size-3.5" strokeWidth={1.6} />
+              </button>
+            </div>
+          </div>
+
           <button
             type="button"
             onClick={handleAdd}
             disabled={!canAdd}
             className={buttonClasses({
               className:
-                'hidden h-12 w-full rounded-full shadow-[0_6px_18px_rgba(0,0,0,0.18)] active:scale-[0.985] lg:inline-flex',
+                'mv-no-select hidden h-12 w-full rounded-full shadow-[0_6px_18px_rgba(0,0,0,0.18)] active:scale-[0.985] lg:inline-flex',
             })}
           >
             {addLabel}
@@ -265,13 +326,22 @@ export function ProductPurchasePanel({
         </Accordion>
       </div>
 
-      {/* Floating 3D purchase dock — sits cleanly above the DESLIZE handle */}
-      <div className="mv-soft-dock fixed inset-x-3 bottom-[calc(110px+env(safe-area-inset-bottom))] z-30 rounded-[26px] p-2 lg:hidden">
+      {/* Floating 3D purchase dock — sits cleanly above the DESLIZE handle and retracts while the cookie banner is open */}
+      <div
+        aria-hidden={isBannerOpen || undefined}
+        inert={isBannerOpen || undefined}
+        className={cn(
+          'mv-soft-dock mv-no-select fixed inset-x-3 bottom-[calc(110px+env(safe-area-inset-bottom))] z-30 rounded-[26px] p-2 transition-all duration-300 ease-editorial lg:hidden',
+          isBannerOpen
+            ? 'pointer-events-none translate-y-6 opacity-0'
+            : 'translate-y-0 opacity-100',
+        )}
+      >
         <div className="flex items-center gap-2">
           <Link
             href={backHref}
             aria-label={dict.common.back}
-            className="mv-btn-3d-light flex size-10 shrink-0 items-center justify-center rounded-full"
+            className="mv-btn-3d-light mv-no-select flex size-10 shrink-0 items-center justify-center rounded-full"
           >
             <ArrowLeft aria-hidden="true" className="size-4" strokeWidth={1.6} />
           </Link>
@@ -283,7 +353,7 @@ export function ProductPurchasePanel({
               className="no-scrollbar flex min-w-0 flex-1 gap-2 overflow-x-auto px-0.5 py-1"
             >
               {quickOption.values.map((value) => {
-                const selected = selection[quickOption.name] === value
+                const selected = selectedOptions[quickOption.name] === value
                 const available = isOptionValueAvailable(quickOption.name, value)
                 return (
                   <button
@@ -293,7 +363,7 @@ export function ProductPurchasePanel({
                     disabled={!available}
                     aria-pressed={selected}
                     className={cn(
-                      'h-10 shrink-0 whitespace-nowrap rounded-full px-3 text-[10px] font-semibold uppercase tracking-[0.08em]',
+                      'mv-no-select h-10 shrink-0 whitespace-nowrap rounded-full px-3 text-[10px] font-semibold uppercase tracking-[0.08em]',
                       selected ? 'mv-btn-3d-dark' : 'mv-btn-3d-light',
                       !available && 'cursor-not-allowed opacity-35 line-through',
                     )}
@@ -310,7 +380,7 @@ export function ProductPurchasePanel({
             onClick={handleAdd}
             disabled={!canAdd}
             className={cn(
-              'mv-btn-3d-dark inline-flex h-11 shrink-0 items-center justify-center whitespace-nowrap rounded-full px-4 text-[11px] font-semibold uppercase tracking-[0.09em] disabled:cursor-not-allowed disabled:opacity-45',
+              'mv-btn-3d-dark mv-no-select inline-flex h-11 shrink-0 items-center justify-center whitespace-nowrap rounded-full px-4 text-[11px] font-semibold uppercase tracking-[0.09em] disabled:cursor-not-allowed disabled:opacity-45',
               quickOption ? 'min-w-[132px]' : 'flex-1',
             )}
           >

@@ -3,6 +3,7 @@
 import * as Dialog from '@radix-ui/react-dialog'
 import type { ComponentPropsWithoutRef, ElementRef } from 'react'
 import { forwardRef } from 'react'
+import { useLocale } from '@/components/i18n/LocaleProvider'
 import { cn } from '@/lib/utils'
 
 export const Drawer = Dialog.Root
@@ -45,14 +46,17 @@ type DrawerCloseButtonProps = ComponentPropsWithoutRef<typeof Dialog.Close> & {
 }
 
 export function DrawerCloseButton({
-  label = 'Close',
+  label,
   className,
   children,
   ...props
 }: DrawerCloseButtonProps) {
+  const { dict } = useLocale()
+  const ariaLabel = label ?? dict.common.close
+
   return (
     <Dialog.Close
-      aria-label={label}
+      aria-label={ariaLabel}
       className={cn(
         'mv-soft-raised-sm mv-soft-press inline-flex size-9 shrink-0 items-center justify-center rounded-full text-foreground',
         className,

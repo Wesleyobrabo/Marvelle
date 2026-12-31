@@ -1,21 +1,18 @@
+import {
+  getCategoryLabel,
+  getOptionValueLabel,
+  toCanonicalCategoryKey,
+  toCanonicalOptionValueKey,
+} from '@/lib/i18n/catalog-pt'
 import type { Locale } from '@/lib/i18n/config'
 import type { Product } from '@/lib/shopify/types'
 
-const CATEGORY_PT_LABELS: Record<string, string> = {
-  skincare: 'Rosto',
-  hair: 'Cabelo',
-  makeup: 'Maquilhagem',
-  lips: 'Lábios',
-}
-
-export function formatCategoryLabel(category: string, locale: Locale): string {
-  if (locale === 'en') return category
-  const key = category
-    .trim()
-    .toLowerCase()
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-  return CATEGORY_PT_LABELS[key] ?? category
+export function formatCategoryLabel(
+  category: string,
+  locale: Locale,
+  fallback?: string,
+): string {
+  return getCategoryLabel(category, locale, fallback)
 }
 
 export type SortValue = 'featured' | 'price-asc' | 'price-desc' | 'name-asc'
@@ -27,6 +24,7 @@ export type FilterOptions = {
   categories: string[]
   colors: string[]
   sizes: string[]
+  labels: Record<string, string>
 }
 
 export const EMPTY_FILTERS: FilterState = { categories: [], colors: [], sizes: [] }
@@ -55,17 +53,68 @@ export function getSortLabel(sort: SortValue): string {
   return SORT_OPTIONS.find((option) => option.value === sort)?.label ?? 'Featured'
 }
 
-/** Collects filter values from product options so the UI adapts to any catalog. */
+export function toCanonicalFilterKey(group: FilterGroupKey, value: string): string {
+  return group === 'categories'
+    ? toCanonicalCategoryKey(value)
+    : toCanonicalOptionValueKey(value)
+}
+
+export function parseFilterParam(group: FilterGroupKey, raw: string | null): string[] {
+  if (!raw) return []
+  return unique(
+    raw
+      .split(',')
+      .map((entry) => toCanonicalFilterKey(group, entry))
+      .filter(Boolean),
+  )
+}
+
+export function formatFilterValueLabel(
+  group: FilterGroupKey,
+  key: string,
+  locale: Locale,
+  fallbackLabels?: Record<string, string>,
+): string {
+  const fallback = fallbackLabels?.[key]
+  if (group === 'categories') {
+    return getCategoryLabel(key, locale, fallback)
+  }
+  return getOptionValueLabel(key, locale, fallback)
+}
+
+/** Collects canonical filter keys from product options so the UI adapts to any catalog. */
 export function buildFilterOptions(products: Product[]): FilterOptions {
   const categories: string[] = []
   const colors: string[] = []
   const sizes: string[] = []
+  const labels: Record<string, string> = {}
 
   for (const product of products) {
-    if (product.productType) categories.push(product.productType)
+    if (product.productType) {
+      const canonical = toCanonicalCategoryKey(product.productType)
+      if (canonical) {
+        categories.push(canonical)
+        labels[canonical] ??= product.productType
+      }
+    }
     for (const option of product.options) {
-      if (COLOR_OPTION_PATTERN.test(option.name)) colors.push(...option.values)
-      else if (SIZE_OPTION_PATTERN.test(option.name)) sizes.push(...option.values)
+      if (COLOR_OPTION_PATTERN.test(option.name)) {
+        for (const value of option.values) {
+          const canonical = toCanonicalOptionValueKey(value)
+          if (canonical) {
+            colors.push(canonical)
+            labels[canonical] ??= value
+          }
+        }
+      } else if (SIZE_OPTION_PATTERN.test(option.name)) {
+        for (const value of option.values) {
+          const canonical = toCanonicalOptionValueKey(value)
+          if (canonical) {
+            sizes.push(canonical)
+            labels[canonical] ??= value
+          }
+        }
+      }
     }
   }
 
@@ -75,19 +124,24 @@ export function buildFilterOptions(products: Product[]): FilterOptions {
     sizes: unique(sizes).sort(
       (a, b) => sizeSortValue(a) - sizeSortValue(b) || a.localeCompare(b),
     ),
+    labels,
   }
 }
 
 export function filterProducts(products: Product[], filters: FilterState): Product[] {
+  const categoryKeys = filters.categories.map((value) => toCanonicalCategoryKey(value))
+  const colorKeys = filters.colors.map((value) => toCanonicalOptionValueKey(value))
+  const sizeKeys = filters.sizes.map((value) => toCanonicalOptionValueKey(value))
+
   return products.filter((product) => {
     if (
-      filters.categories.length > 0 &&
-      !filters.categories.includes(product.productType)
+      categoryKeys.length > 0 &&
+      !categoryKeys.includes(toCanonicalCategoryKey(product.productType))
     ) {
       return false
     }
 
-    if (filters.colors.length === 0 && filters.sizes.length === 0) {
+    if (colorKeys.length === 0 && sizeKeys.length === 0) {
       return true
     }
 
@@ -95,16 +149,18 @@ export function filterProducts(products: Product[], filters: FilterState): Produ
     return product.variants.some((variant) => {
       if (!variant.availableForSale) return false
       const colorOk =
-        filters.colors.length === 0 ||
+        colorKeys.length === 0 ||
         variant.selectedOptions.some(
           (option) =>
-            COLOR_OPTION_PATTERN.test(option.name) && filters.colors.includes(option.value),
+            COLOR_OPTION_PATTERN.test(option.name) &&
+            colorKeys.includes(toCanonicalOptionValueKey(option.value)),
         )
       const sizeOk =
-        filters.sizes.length === 0 ||
+        sizeKeys.length === 0 ||
         variant.selectedOptions.some(
           (option) =>
-            SIZE_OPTION_PATTERN.test(option.name) && filters.sizes.includes(option.value),
+            SIZE_OPTION_PATTERN.test(option.name) &&
+            sizeKeys.includes(toCanonicalOptionValueKey(option.value)),
         )
       return colorOk && sizeOk
     })

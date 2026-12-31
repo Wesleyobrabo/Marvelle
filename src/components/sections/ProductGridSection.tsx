@@ -1,16 +1,19 @@
 import { ArrowRight } from 'lucide-react'
 import Link from 'next/link'
 import { ProductGrid } from '@/components/product/ProductGrid'
-import { getLocale } from '@/lib/i18n/server'
+import { DEFAULT_LOCALE, type Locale } from '@/lib/i18n/config'
+import { getDictionary } from '@/lib/i18n/dictionaries'
 import type { ProductGridSectionData } from '@/lib/sanity/types'
 import { getCollectionByHandle } from '@/lib/shopify/queries'
 
 export async function ProductGridSection({
   section,
+  locale = DEFAULT_LOCALE,
 }: {
   section: ProductGridSectionData
+  locale?: Locale
 }) {
-  const locale = await getLocale()
+  const dict = getDictionary(locale)
   const collection = await getCollectionByHandle(section.collectionHandle, {
     first: section.limit,
     locale,
@@ -23,7 +26,7 @@ export async function ProductGridSection({
   return (
     <section
       aria-labelledby={headingId}
-      aria-label={headingId ? undefined : 'Featured products'}
+      aria-label={headingId ? undefined : dict.nav.featuredProductsAria}
       className="w-full bg-[#ffffff]"
     >
       <div className="mx-auto w-full max-w-[1600px] px-4 py-14 sm:px-6 lg:px-10 lg:py-20">

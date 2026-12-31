@@ -27,7 +27,7 @@ export function LanguageSwitcher({
             onClick={() => setLocale('pt-PT')}
             aria-pressed={locale === 'pt-PT'}
             className={cn(
-              'h-9 min-w-11 rounded-full px-3.5 text-[11px] font-semibold uppercase tracking-[0.08em]',
+              'mv-no-select h-9 min-w-11 rounded-full px-3.5 text-[11px] font-semibold uppercase tracking-[0.08em]',
               locale === 'pt-PT' ? 'mv-btn-3d-dark' : 'mv-btn-3d-light',
             )}
           >
@@ -39,7 +39,7 @@ export function LanguageSwitcher({
             onClick={() => setLocale('en')}
             aria-pressed={locale === 'en'}
             className={cn(
-              'h-9 min-w-11 rounded-full px-3.5 text-[11px] font-semibold uppercase tracking-[0.08em]',
+              'mv-no-select h-9 min-w-11 rounded-full px-3.5 text-[11px] font-semibold uppercase tracking-[0.08em]',
               locale === 'en' ? 'mv-btn-3d-dark' : 'mv-btn-3d-light',
             )}
           >
@@ -50,11 +50,46 @@ export function LanguageSwitcher({
     )
   }
 
+  if (variant === 'footer') {
+    return (
+      <div
+        role="group"
+        aria-label={dict.common.language}
+        className={cn('inline-flex items-center gap-1.5', className)}
+      >
+        <button
+          type="button"
+          disabled={isPending}
+          onClick={() => setLocale('pt-PT')}
+          aria-pressed={locale === 'pt-PT'}
+          className={cn(
+            'mv-btn-3d-inverse mv-no-select inline-flex h-8 min-w-9 items-center justify-center rounded-full px-2.5 text-[10px] font-semibold uppercase tracking-[0.08em]',
+            locale === 'pt-PT' ? 'border-[#ffb300] text-[#ffb300]' : 'text-white/70',
+          )}
+        >
+          PT
+        </button>
+        <button
+          type="button"
+          disabled={isPending}
+          onClick={() => setLocale('en')}
+          aria-pressed={locale === 'en'}
+          className={cn(
+            'mv-btn-3d-inverse mv-no-select inline-flex h-8 min-w-9 items-center justify-center rounded-full px-2.5 text-[10px] font-semibold uppercase tracking-[0.08em]',
+            locale === 'en' ? 'border-[#ffb300] text-[#ffb300]' : 'text-white/70',
+          )}
+        >
+          EN
+        </button>
+      </div>
+    )
+  }
+
   return (
     <div
       role="group"
       aria-label={dict.common.language}
-      className={cn('inline-flex h-11 items-center gap-1.5', className)}
+      className={cn('inline-flex items-center gap-1.5', className)}
     >
       <button
         type="button"
@@ -62,27 +97,20 @@ export function LanguageSwitcher({
         onClick={() => setLocale('pt-PT')}
         aria-pressed={locale === 'pt-PT'}
         className={cn(
-          'eyebrow px-1 py-2 transition-colors duration-150 ease-editorial',
-          locale === 'pt-PT'
-            ? 'text-foreground underline underline-offset-4'
-            : 'text-muted-foreground hover:text-foreground',
+          'mv-no-select inline-flex h-8 min-w-9 items-center justify-center rounded-full px-2.5 text-[10px] font-semibold uppercase tracking-[0.08em]',
+          locale === 'pt-PT' ? 'mv-btn-3d-dark' : 'mv-btn-3d-light',
         )}
       >
         PT
       </button>
-      <span aria-hidden="true" className="text-[11px] text-border">
-        /
-      </span>
       <button
         type="button"
         disabled={isPending}
         onClick={() => setLocale('en')}
         aria-pressed={locale === 'en'}
         className={cn(
-          'eyebrow px-1 py-2 transition-colors duration-150 ease-editorial',
-          locale === 'en'
-            ? 'text-foreground underline underline-offset-4'
-            : 'text-muted-foreground hover:text-foreground',
+          'mv-no-select inline-flex h-8 min-w-9 items-center justify-center rounded-full px-2.5 text-[10px] font-semibold uppercase tracking-[0.08em]',
+          locale === 'en' ? 'mv-btn-3d-dark' : 'mv-btn-3d-light',
         )}
       >
         EN

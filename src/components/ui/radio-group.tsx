@@ -25,7 +25,7 @@ export function Radio({
   return (
     <RadioPrimitive.Root
       className={cn(
-        'relative inline-flex size-[18px] shrink-0 items-center justify-center rounded-full border border-foreground/30 bg-background outline-none transition-colors duration-150 focus-visible:outline focus-visible:outline-1 focus-visible:outline-offset-2 focus-visible:outline-foreground data-disabled:cursor-not-allowed data-disabled:opacity-50 sm:size-4',
+        'relative inline-flex size-[18px] shrink-0 items-center justify-center rounded-full border border-foreground/30 bg-background outline-none transition-colors duration-150 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#ffb300] data-disabled:cursor-not-allowed data-disabled:opacity-50 sm:size-4',
         className,
       )}
       data-slot="radio"

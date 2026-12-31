@@ -20,10 +20,10 @@ import { formatMoney } from '@/lib/format'
 import type { MobileMenuItem } from '@/lib/sanity/types'
 
 const SECONDARY_PILL_CLASS =
-  'mv-soft-raised-sm mv-soft-press inline-flex h-[48px] w-full items-center justify-center rounded-full text-[11px] font-medium uppercase tracking-[0.09em] text-foreground'
+  'mv-btn-3d-light mv-no-select inline-flex h-[48px] w-full items-center justify-center rounded-full text-[11px] font-medium uppercase tracking-[0.09em]'
 
 const PRIMARY_PILL_CLASS =
-  'inline-flex h-[48px] w-full items-center justify-center rounded-full bg-foreground text-[11px] font-medium uppercase tracking-[0.09em] text-background shadow-[0_6px_18px_rgba(0,0,0,0.18)] transition-all duration-150 active:scale-[0.985]'
+  'mv-btn-3d-dark mv-no-select inline-flex h-[48px] w-full items-center justify-center rounded-full text-[11px] font-medium uppercase tracking-[0.09em]'
 
 const levelVariants = {
   enter: (direction: number) => ({

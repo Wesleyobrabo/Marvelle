@@ -1,33 +1,59 @@
-import { Plus } from 'lucide-react'
+import { ExternalLink, Plus } from 'lucide-react'
 import Link from 'next/link'
 import { DEFAULT_LOCALE, type Locale } from '@/lib/i18n/config'
-import type { PolicyBlock, PolicyDocument as PolicyDocumentData, PolicySection } from '@/lib/legal/policies'
+import {
+  LEGAL_ENTITY,
+  type PolicyBlock,
+  type PolicyDocument as PolicyDocumentData,
+  type PolicySection,
+} from '@/lib/legal/policies'
 
-const EMAIL_PATTERN = /([\w.+-]+@[\w-]+(?:\.[\w-]+)+)/g
+const LINK_PATTERN = /([\w.+-]+@[\w-]+(?:\.[\w-]+)+|https:\/\/[^\s),;]+)/g
 
 const SUPPORT_PHONE = process.env.NEXT_PUBLIC_SUPPORT_PHONE?.trim() || null
 
 const CONTACT_LINKS = [
-  { href: 'mailto:care@marvelle.com', label: 'care@marvelle.com' },
+  { href: `mailto:${LEGAL_ENTITY.email}`, label: LEGAL_ENTITY.email },
   ...(SUPPORT_PHONE
     ? [{ href: `tel:${SUPPORT_PHONE.replace(/\s+/g, '')}`, label: SUPPORT_PHONE }]
     : []),
 ]
 
 function renderText(text: string) {
-  return text.split(EMAIL_PATTERN).map((part, index) =>
-    index % 2 === 1 ? (
+  let offset = 0
+  return text.split(LINK_PATTERN).map((part) => {
+    const start = offset
+    offset += part.length
+    const isUrl = part.startsWith('https://')
+    const isEmail = !isUrl && /^[\w.+-]+@[\w-]+(?:\.[\w-]+)+$/.test(part)
+    if (!isUrl && !isEmail) return part
+    if (isUrl) {
+      const clean = part.replace(/\.$/, '')
+      const trailingDot = part.endsWith('.') ? '.' : ''
+      return (
+        <span key={`url-${start}-${clean}`}>
+          <a
+            href={clean}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="font-medium text-foreground underline underline-offset-4 transition-colors duration-150 ease-editorial hover:text-foreground/60"
+          >
+            {clean.replace(/^https:\/\//, '')}
+          </a>
+          {trailingDot}
+        </span>
+      )
+    }
+    return (
       <a
-        key={index}
+        key={`mail-${start}-${part}`}
         href={`mailto:${part}`}
         className="font-medium text-foreground underline underline-offset-4 transition-colors duration-150 ease-editorial hover:text-foreground/60"
       >
         {part}
       </a>
-    ) : (
-      part
-    ),
-  )
+    )
+  })
 }
 
 function ContentsList({ sections }: { sections: PolicySection[] }) {
@@ -58,9 +84,9 @@ function PolicyBlockView({ block }: { block: PolicyBlock }) {
 
   return (
     <ul className="flex flex-col gap-2.5">
-      {block.items.map((item, index) => (
+      {block.items.map((item) => (
         <li
-          key={index}
+          key={`${item.label ?? ''}-${item.text.slice(0, 48)}`}
           className="relative pl-5 text-pretty text-sm leading-relaxed text-foreground/80 lg:text-base lg:leading-7"
         >
           <span
@@ -96,6 +122,24 @@ export function PolicyDocument({
   const onThisPageLabel = isEn ? 'On this page' : 'Nesta página'
   const clientCareLabel = isEn ? 'Client Care' : 'Apoio ao Cliente'
   const seeAlsoLabel = isEn ? 'See also' : 'Ver também'
+  const statutoryLinksHeading = isEn
+    ? 'Consumer rights & supervisory entities (Portugal / EU)'
+    : 'Direitos do consumidor e entidades competentes (Portugal / UE)'
+
+  const statutoryLinks = [
+    {
+      href: LEGAL_ENTITY.livroReclamacoesUrl,
+      label: isEn ? 'Electronic Complaints Book' : 'Livro de Reclamações Eletrónico',
+    },
+    {
+      href: LEGAL_ENTITY.cicapUrl,
+      label: isEn ? 'RAL — CICAP Porto' : 'RAL — CICAP Porto (Lei 144/2015)',
+    },
+    {
+      href: LEGAL_ENTITY.cnpdUrl,
+      label: isEn ? 'CNPD (Data Protection)' : 'CNPD (Proteção de Dados)',
+    },
+  ]
 
   return (
     <article className="mx-auto w-full max-w-[1200px] px-4 pb-20 pt-8 sm:px-6 lg:px-10 lg:pt-14">
@@ -111,7 +155,7 @@ export function PolicyDocument({
           {document.summary}
         </p>
         <p className="text-xs uppercase tracking-[0.08em] text-foreground/60">
-          {lastUpdatedLabel} {document.updated}
+          {lastUpdatedLabel} <time dateTime={document.updatedIso}>{document.updated}</time>
         </p>
       </header>
 
@@ -133,7 +177,10 @@ export function PolicyDocument({
           </details>
 
           {/* Desktop: sticky contents */}
-          <nav aria-label={onThisPageLabel} className="hidden lg:sticky lg:top-24 lg:block lg:pt-10">
+          <nav
+            aria-label={onThisPageLabel}
+            className="hidden lg:sticky lg:top-24 lg:block lg:pt-10"
+          >
             <p className="eyebrow flex items-center gap-2 text-foreground/60">
               <span aria-hidden="true" className="size-1.5 rounded-full bg-[#ffb300]" />
               {onThisPageLabel}
@@ -159,8 +206,15 @@ export function PolicyDocument({
                 {section.heading}
               </h2>
               <div className="mt-4 flex flex-col gap-4">
-                {section.blocks.map((block, index) => (
-                  <PolicyBlockView key={index} block={block} />
+                {section.blocks.map((block) => (
+                  <PolicyBlockView
+                    key={
+                      block.type === 'paragraph'
+                        ? `${section.id}-p-${block.text.slice(0, 48)}`
+                        : `${section.id}-l-${block.items[0]?.text.slice(0, 48) ?? ''}`
+                    }
+                    block={block}
+                  />
                 ))}
               </div>
             </section>
@@ -180,7 +234,7 @@ export function PolicyDocument({
             >
               {document.contactTitle}
             </h2>
-            <p className="max-w-[52ch] text-pretty text-sm leading-relaxed text-background/80 lg:text-base">
+            <p className="max-w-[52ch] text-pretty text-sm leading-relaxed text-[#ffffff]/80 lg:text-base">
               {document.contactNote}
             </p>
             <div className="flex flex-col items-start gap-1 text-sm">
@@ -188,12 +242,34 @@ export function PolicyDocument({
                 <a
                   key={link.href}
                   href={link.href}
-                  className="inline-flex min-h-11 items-center text-background underline underline-offset-4 transition-colors duration-150 ease-editorial hover:text-background/70"
+                  className="inline-flex min-h-11 items-center text-[#ffffff] underline underline-offset-4 transition-colors duration-150 ease-editorial hover:text-[#ffb300]"
                 >
                   {link.label}
                 </a>
               ))}
-              <p className="text-background/70">Rua de Miragaia 24, 4050-387 Porto, Portugal</p>
+              <p className="text-[#ffffff]/80">
+                {LEGAL_ENTITY.name}
+                {LEGAL_ENTITY.nif ? ` · NIF ${LEGAL_ENTITY.nif}` : ''}
+              </p>
+              <p className="text-[#ffffff]/70">{LEGAL_ENTITY.address}</p>
+            </div>
+
+            <div className="border-t border-[#ffffff]/15 pt-5">
+              <p className="eyebrow text-[10px] text-[#ffb300]">{statutoryLinksHeading}</p>
+              <div className="mt-2 flex flex-wrap gap-x-6 gap-y-2 text-xs">
+                {statutoryLinks.map((item) => (
+                  <a
+                    key={item.href}
+                    href={item.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex min-h-11 items-center gap-1.5 text-[#ffffff]/90 underline underline-offset-4 transition-colors duration-150 ease-editorial hover:text-[#ffb300]"
+                  >
+                    {item.label}
+                    <ExternalLink aria-hidden="true" className="size-3.5 shrink-0" />
+                  </a>
+                ))}
+              </div>
             </div>
           </section>
 

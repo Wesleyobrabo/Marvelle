@@ -75,19 +75,19 @@ export function CollectionFilterDrawer({
           />
         </div>
 
-        <div className="grid shrink-0 grid-cols-[auto_1fr] gap-3 border-t border-black/[0.06] bg-[#efefef] px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3.5 lg:px-5">
+        <div className="grid shrink-0 grid-cols-[auto_1fr] gap-3 border-t border-black/[0.06] bg-[#ffffff] px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3.5 lg:px-5">
           <button
             type="button"
             onClick={onClear}
             disabled={activeCount === 0}
-            className="mv-soft-raised-sm mv-soft-press inline-flex h-12 items-center justify-center rounded-full px-5 text-[11px] font-medium uppercase tracking-[0.09em] text-foreground disabled:cursor-not-allowed disabled:opacity-40"
+            className="mv-soft-raised-sm mv-soft-press mv-no-select inline-flex h-12 items-center justify-center rounded-full px-5 text-[11px] font-medium uppercase tracking-[0.09em] text-foreground disabled:cursor-not-allowed disabled:opacity-40"
           >
             {t.clearAll}
           </button>
           <button
             type="button"
             onClick={onApply}
-            className="inline-flex h-12 w-full items-center justify-center rounded-full bg-foreground px-6 text-[11px] font-medium uppercase tracking-[0.09em] text-background shadow-[0_6px_18px_rgba(0,0,0,0.18)] transition-all duration-150 active:scale-[0.985]"
+            className="mv-btn-3d-dark mv-no-select inline-flex h-12 w-full items-center justify-center rounded-full px-6 text-[11px] font-medium uppercase tracking-[0.09em]"
           >
             {t.showProducts(resultCount)}
           </button>

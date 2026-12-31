@@ -3,8 +3,10 @@
 import { Show, SignIn, UserProfile, useClerk, useUser } from '@clerk/nextjs'
 import {
   Check,
+  ExternalLink,
   Heart,
   LogOut,
+  MapPin,
   Package,
   ShieldCheck,
   ShoppingBag,
@@ -21,6 +23,7 @@ import { buttonClasses } from '@/components/ui/button'
 import { MarvelleLoader } from '@/components/ui/marvelle-loader'
 import { formatMoney, moneyFromAmount } from '@/lib/format'
 import { notifyDock } from '@/lib/dock-notify'
+import type { CustomerAccountData } from '@/lib/shopify/customer'
 import type { Product } from '@/lib/shopify/types'
 import { cn } from '@/lib/utils'
 
@@ -65,13 +68,74 @@ const GOAL_OPTIONS: { id: GoalId; pt: string; en: string; handles: string[] }[] 
   },
 ]
 
-const DEFAULT_WISHLIST = ['hydra-veil-serum', 'nuit-repair-cream']
+const EMPTY_CUSTOMER_DATA: CustomerAccountData = {
+  configured: false,
+  orders: [],
+  addresses: [],
+}
+
+function formatOrderDate(isoDate: string, isEn: boolean): string {
+  const date = new Date(isoDate)
+  if (Number.isNaN(date.getTime())) return ''
+  return new Intl.DateTimeFormat(isEn ? 'en-GB' : 'pt-PT', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+  }).format(date)
+}
+
+function formatFulfillmentStatus(status: string, isEn: boolean): {
+  label: string
+  highlighted: boolean
+} {
+  switch (status.toUpperCase()) {
+    case 'FULFILLED':
+      return { label: isEn ? 'Dispatched' : 'Enviada', highlighted: true }
+    case 'PARTIALLY_FULFILLED':
+      return { label: isEn ? 'Partially dispatched' : 'Envio parcial', highlighted: true }
+    case 'IN_PROGRESS':
+      return { label: isEn ? 'Preparing' : 'Em preparação', highlighted: false }
+    case 'ON_HOLD':
+      return { label: isEn ? 'On hold' : 'Em espera', highlighted: false }
+    case 'SCHEDULED':
+      return { label: isEn ? 'Scheduled' : 'Agendada', highlighted: false }
+    case 'RESTOCKED':
+      return { label: isEn ? 'Returned' : 'Devolvida', highlighted: false }
+    default:
+      return { label: isEn ? 'Confirmed' : 'Confirmada', highlighted: false }
+  }
+}
+
+function formatFinancialStatus(status: string, isEn: boolean): string {
+  switch (status.toUpperCase()) {
+    case 'PAID':
+      return isEn ? 'Paid' : 'Pago'
+    case 'AUTHORIZED':
+      return isEn ? 'Authorized' : 'Autorizado'
+    case 'PARTIALLY_PAID':
+      return isEn ? 'Partially paid' : 'Pago parcialmente'
+    case 'PARTIALLY_REFUNDED':
+      return isEn ? 'Partially refunded' : 'Reembolso parcial'
+    case 'REFUNDED':
+      return isEn ? 'Refunded' : 'Reembolsado'
+    case 'VOIDED':
+      return isEn ? 'Cancelled' : 'Cancelado'
+    default:
+      return isEn ? 'Pending' : 'Pendente'
+  }
+}
 
 function firstAvailableVariant(product: Product) {
   return product.variants.find((variant) => variant.availableForSale) ?? product.variants[0]
 }
 
-export function AccountView({ products = [] }: { products?: Product[] }) {
+export function AccountView({
+  products = [],
+  customerData = EMPTY_CUSTOMER_DATA,
+}: {
+  products?: Product[]
+  customerData?: CustomerAccountData
+}) {
   const { user, isLoaded } = useUser()
   const { signOut } = useClerk()
   const { cart, itemCount, freeShippingThreshold, openCart, addItem, addingVariantId } = useCart()
@@ -89,7 +153,7 @@ export function AccountView({ products = [] }: { products?: Product[] }) {
   const goal: GoalId = metadata.goal ?? 'hydration'
   const wishlistHandles: string[] = Array.isArray(metadata.wishlist)
     ? metadata.wishlist
-    : DEFAULT_WISHLIST
+    : []
 
   // Merge guest localStorage wishlist into Clerk account once after sign-in
   useEffect(() => {
@@ -102,7 +166,7 @@ export function AccountView({ products = [] }: { products?: Product[] }) {
       const currentMeta = (user.unsafeMetadata ?? {}) as MarvelleMetadata
       const existing = Array.isArray(currentMeta.wishlist)
         ? currentMeta.wishlist
-        : DEFAULT_WISHLIST
+        : []
       const merged = Array.from(new Set([...guestItems, ...existing]))
       window.localStorage.removeItem('marvelle_wishlist')
       if (merged.length !== existing.length) {
@@ -387,73 +451,292 @@ export function AccountView({ products = [] }: { products?: Product[] }) {
             <div className="grid gap-5 lg:grid-cols-12">
               {/* Left Column: Orders / White-Glove Fulfillment + Wishlist */}
               <div className="flex flex-col gap-5 lg:col-span-7">
-                {/* White-Glove Orders & Shipping Card */}
+                {/* Orders & Atelier Fulfillment Card */}
                 <section className="mv-soft-card p-5 sm:p-6">
                   <div className="flex items-center justify-between gap-3">
                     <span className="eyebrow flex items-center gap-2 text-muted-foreground">
                       <Package aria-hidden="true" className="size-3.5 text-[#ffb300]" />
-                      {isEn ? 'Atelier Fulfillment' : 'Encomendas & Atelier'}
+                      {isEn ? 'Orders & Atelier' : 'Encomendas & Atelier'}
                     </span>
                     <span className="rounded-full bg-[#000000] px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.08em] text-[#ffb300]">
-                      {isEn ? '2–4 business days' : '2–4 dias úteis'}
+                      {customerData.orders.length > 0
+                        ? `${customerData.orders.length} ${
+                            customerData.orders.length === 1
+                              ? isEn
+                                ? 'order'
+                                : 'encomenda'
+                              : isEn
+                                ? 'orders'
+                                : 'encomendas'
+                          }`
+                        : isEn
+                          ? '2–4 business days'
+                          : '2–4 dias úteis'}
                     </span>
                   </div>
 
-                  <h2 className="mt-2 text-lg font-semibold tracking-tight text-foreground">
-                    {isEn ? 'White-glove dispatch from Porto' : 'Preparação dedicada no Atelier Porto'}
-                  </h2>
-                  <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-                    {isEn
-                      ? 'Every order includes two complimentary samples and tracked EU delivery. Confirmation and tracking links are sent directly to your email.'
-                      : 'Cada encomenda inclui duas amostras gratuitas e envio rastreado na UE. Os links de confirmação e rastreio são enviados diretamente para o seu e-mail.'}
-                  </p>
+                  {customerData.orders.length > 0 ? (
+                    <ul className="mt-4 flex flex-col gap-3.5">
+                      {customerData.orders.map((order) => {
+                        const fulfillment = formatFulfillmentStatus(order.fulfillmentStatus, isEn)
+                        const financialLabel = formatFinancialStatus(order.financialStatus, isEn)
+                        const formattedDate = formatOrderDate(order.createdAt, isEn)
 
-                  <div className="mt-5 grid grid-cols-3 gap-2">
-                    <div className="flex flex-col items-center gap-1.5 text-center">
-                      <span className="flex size-7 items-center justify-center rounded-full bg-[#000000] text-[#ffffff]">
-                        <Check aria-hidden="true" className="size-3.5" strokeWidth={2.4} />
-                      </span>
-                      <span className="text-[10px] font-semibold uppercase tracking-[0.06em] text-foreground">
-                        {isEn ? 'Confirmed' : 'Confirmada'}
-                      </span>
-                    </div>
-                    <div className="flex flex-col items-center gap-1.5 text-center">
-                      <span className="flex size-7 items-center justify-center rounded-full bg-[#ffb300] text-[11px] font-bold text-[#000000] shadow-[0_0_0_4px_rgba(255,179,0,0.22)]">
-                        2
-                      </span>
-                      <span className="text-[10px] font-semibold uppercase tracking-[0.06em] text-foreground">
-                        {isEn ? 'Porto Studio' : 'Atelier Porto'}
-                      </span>
-                    </div>
-                    <div className="flex flex-col items-center gap-1.5 text-center">
-                      <span className="flex size-7 items-center justify-center rounded-full bg-black/10 text-foreground/60">
-                        <Truck aria-hidden="true" className="size-3.5" />
-                      </span>
-                      <span className="text-[10px] font-semibold uppercase tracking-[0.06em] text-foreground/70">
-                        {isEn ? 'In Transit' : 'Em Trânsito'}
-                      </span>
-                    </div>
-                  </div>
+                        return (
+                          <li
+                            key={order.id}
+                            className="rounded-[20px] border border-black/[0.08] bg-[#ffffff] p-4 shadow-[4px_4px_10px_#d8d8d8,-4px_-4px_10px_#ffffff]"
+                          >
+                            <div className="flex flex-wrap items-start justify-between gap-2">
+                              <div>
+                                <p className="text-sm font-semibold tracking-tight text-[#000000]">
+                                  {order.name}
+                                </p>
+                                {formattedDate && (
+                                  <p className="mt-0.5 text-[11px] text-muted-foreground">
+                                    {formattedDate}
+                                  </p>
+                                )}
+                              </div>
 
-                  <div className="mt-5 flex flex-wrap gap-2.5">
-                    <Link
-                      href="/collection/all"
-                      className={buttonClasses({ size: 'sm', className: 'px-5' })}
-                    >
-                      {isEn ? 'Explore collection' : 'Explorar loja'}
-                    </Link>
-                    <Link
-                      href="/client-care#shipping-returns"
-                      className={buttonClasses({
-                        variant: 'outline',
-                        size: 'sm',
-                        className: 'px-5',
+                              <div className="flex flex-wrap items-center gap-1.5">
+                                <span
+                                  className={cn(
+                                    'rounded-full px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.08em]',
+                                    fulfillment.highlighted
+                                      ? 'bg-[#000000] text-[#ffb300]'
+                                      : 'bg-[#ffb300] text-[#000000]',
+                                  )}
+                                >
+                                  {fulfillment.label}
+                                </span>
+                                <span className="rounded-full border border-[#000000]/15 bg-[#ffffff] px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.08em] text-[#000000]">
+                                  {financialLabel}
+                                </span>
+                              </div>
+                            </div>
+
+                            {order.lineItems.length > 0 && (
+                              <ul className="mt-3 space-y-1 border-t border-black/[0.06] pt-2.5 text-xs text-foreground">
+                                {order.lineItems.map((item, idx) => (
+                                  <li
+                                    key={`${order.id}-item-${idx}`}
+                                    className="flex items-baseline justify-between gap-2"
+                                  >
+                                    <span className="truncate">
+                                      <strong className="font-semibold tabular-nums">
+                                        {item.quantity}×
+                                      </strong>{' '}
+                                      {item.title}
+                                      {item.variantTitle ? (
+                                        <span className="text-muted-foreground">
+                                          {' '}
+                                          · {item.variantTitle}
+                                        </span>
+                                      ) : null}
+                                    </span>
+                                  </li>
+                                ))}
+                              </ul>
+                            )}
+
+                            <div className="mt-3.5 flex flex-wrap items-center justify-between gap-3 border-t border-black/[0.06] pt-3">
+                              <div>
+                                <span className="block text-[10px] font-semibold uppercase tracking-[0.08em] text-muted-foreground">
+                                  {isEn ? 'Total' : 'Total'}
+                                </span>
+                                <span className="text-sm font-semibold tabular-nums text-[#000000]">
+                                  {formatMoney(order.total, locale)}
+                                </span>
+                              </div>
+
+                              <div className="flex flex-wrap items-center gap-2">
+                                {order.trackingUrl && (
+                                  <a
+                                    href={order.trackingUrl}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="mv-btn-3d-dark mv-no-select inline-flex h-9 items-center gap-1.5 rounded-full px-3.5 text-[10px] font-semibold uppercase tracking-[0.08em]"
+                                  >
+                                    <Truck aria-hidden="true" className="size-3.5 text-[#ffb300]" />
+                                    {isEn ? 'Track shipment' : 'Rastrear envio'}
+                                  </a>
+                                )}
+                                {order.statusPageUrl && (
+                                  <a
+                                    href={order.statusPageUrl}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="mv-btn-3d-light mv-no-select inline-flex h-9 items-center gap-1.5 rounded-full px-3.5 text-[10px] font-semibold uppercase tracking-[0.08em]"
+                                  >
+                                    {isEn ? 'Order status' : 'Estado da encomenda'}
+                                    <ExternalLink aria-hidden="true" className="size-3" />
+                                  </a>
+                                )}
+                              </div>
+                            </div>
+                          </li>
+                        )
                       })}
-                    >
-                      {dict.account.shippingReturns}
-                    </Link>
-                  </div>
+                    </ul>
+                  ) : customerData.configured ? (
+                    <>
+                      <h2 className="mt-2 text-lg font-semibold tracking-tight text-foreground">
+                        {isEn ? 'No orders yet' : 'Ainda não tem encomendas'}
+                      </h2>
+                      <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+                        {isEn
+                          ? 'When you place an order with this email address, its status, items and tracking link will appear right here.'
+                          : 'Assim que efetuar uma encomenda com este e-mail, o estado, os artigos e o link de rastreio ficarão disponíveis aqui.'}
+                      </p>
+
+                      <div className="mt-5 flex flex-wrap gap-2.5">
+                        <Link
+                          href="/collection/all"
+                          className={buttonClasses({ size: 'sm', className: 'mv-no-select px-5' })}
+                        >
+                          {isEn ? 'Explore collection' : 'Explorar loja'}
+                        </Link>
+                        <Link
+                          href="/client-care#shipping-returns"
+                          className={buttonClasses({
+                            variant: 'outline',
+                            size: 'sm',
+                            className: 'mv-no-select px-5',
+                          })}
+                        >
+                          {dict.account.shippingReturns}
+                        </Link>
+                      </div>
+                    </>
+                  ) : (
+                    <>
+                      <h2 className="mt-2 text-lg font-semibold tracking-tight text-foreground">
+                        {isEn
+                          ? 'White-glove dispatch from Porto'
+                          : 'Preparação dedicada no Atelier Porto'}
+                      </h2>
+                      <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+                        {isEn
+                          ? 'Every order includes two complimentary samples and tracked EU delivery. Confirmation and tracking links are sent directly to your email.'
+                          : 'Cada encomenda inclui duas amostras gratuitas e envio rastreado na UE. Os links de confirmação e rastreio são enviados diretamente para o seu e-mail.'}
+                      </p>
+
+                      <div className="mt-5 grid grid-cols-3 gap-2">
+                        <div className="flex flex-col items-center gap-1.5 text-center">
+                          <span className="flex size-7 items-center justify-center rounded-full bg-[#000000] text-[#ffffff]">
+                            <Check aria-hidden="true" className="size-3.5" strokeWidth={2.4} />
+                          </span>
+                          <span className="text-[10px] font-semibold uppercase tracking-[0.06em] text-foreground">
+                            {isEn ? 'Confirmed' : 'Confirmada'}
+                          </span>
+                        </div>
+                        <div className="flex flex-col items-center gap-1.5 text-center">
+                          <span className="flex size-7 items-center justify-center rounded-full bg-[#ffb300] text-[11px] font-bold text-[#000000] shadow-[0_0_0_4px_rgba(255,179,0,0.22)]">
+                            2
+                          </span>
+                          <span className="text-[10px] font-semibold uppercase tracking-[0.06em] text-foreground">
+                            {isEn ? 'Porto Studio' : 'Atelier Porto'}
+                          </span>
+                        </div>
+                        <div className="flex flex-col items-center gap-1.5 text-center">
+                          <span className="flex size-7 items-center justify-center rounded-full bg-black/10 text-foreground/60">
+                            <Truck aria-hidden="true" className="size-3.5" />
+                          </span>
+                          <span className="text-[10px] font-semibold uppercase tracking-[0.06em] text-foreground/70">
+                            {isEn ? 'In Transit' : 'Em Trânsito'}
+                          </span>
+                        </div>
+                      </div>
+
+                      <div className="mt-5 flex flex-wrap gap-2.5">
+                        <Link
+                          href="/collection/all"
+                          className={buttonClasses({ size: 'sm', className: 'px-5' })}
+                        >
+                          {isEn ? 'Explore collection' : 'Explorar loja'}
+                        </Link>
+                        <Link
+                          href="/client-care#shipping-returns"
+                          className={buttonClasses({
+                            variant: 'outline',
+                            size: 'sm',
+                            className: 'px-5',
+                          })}
+                        >
+                          {dict.account.shippingReturns}
+                        </Link>
+                      </div>
+                    </>
+                  )}
                 </section>
+
+                {/* Saved Shipping Addresses (Shopify Customer) */}
+                {customerData.addresses.length > 0 && (
+                  <section className="mv-soft-card p-5 sm:p-6">
+                    <div className="flex items-center justify-between gap-2">
+                      <div>
+                        <span className="eyebrow flex items-center gap-2 text-muted-foreground">
+                          <MapPin aria-hidden="true" className="size-3.5 text-[#ffb300]" />
+                          {isEn ? 'Shipping Addresses' : 'Moradas de Envio'}
+                        </span>
+                        <h2 className="mt-1 text-lg font-semibold tracking-tight text-foreground">
+                          {isEn ? 'Saved delivery details' : 'As suas moradas guardadas'}
+                        </h2>
+                      </div>
+                      <span className="text-xs font-semibold tabular-nums text-muted-foreground">
+                        {customerData.addresses.length}
+                      </span>
+                    </div>
+
+                    <ul className="mt-4 grid gap-3 sm:grid-cols-2">
+                      {customerData.addresses.map((address) => {
+                        const lines =
+                          address.formatted.length > 0
+                            ? address.formatted
+                            : [
+                                address.address1,
+                                address.address2,
+                                [address.zip, address.city].filter(Boolean).join(' '),
+                                address.country,
+                              ].filter((line): line is string => Boolean(line))
+
+                        return (
+                          <li
+                            key={address.id}
+                            className="rounded-[20px] border border-black/[0.08] bg-[#ffffff] p-4 shadow-[4px_4px_10px_#d8d8d8,-4px_-4px_10px_#ffffff]"
+                          >
+                            <div className="flex items-start justify-between gap-2">
+                              <p className="text-xs font-semibold uppercase tracking-[0.06em] text-[#000000]">
+                                {address.name ||
+                                  (isEn ? 'Delivery address' : 'Morada de envio')}
+                              </p>
+                              {address.isDefault && (
+                                <span className="shrink-0 rounded-full bg-[#000000] px-2.5 py-0.5 text-[9px] font-semibold uppercase tracking-[0.08em] text-[#ffb300]">
+                                  {isEn ? 'Default' : 'Principal'}
+                                </span>
+                              )}
+                            </div>
+
+                            {lines.length > 0 && (
+                              <div className="mt-2 space-y-0.5 text-xs leading-relaxed text-muted-foreground">
+                                {lines.map((line, idx) => (
+                                  <p key={`${address.id}-line-${idx}`}>{line}</p>
+                                ))}
+                              </div>
+                            )}
+
+                            {address.phone && (
+                              <p className="mt-2 text-[11px] font-medium text-[#000000]/75">
+                                {address.phone}
+                              </p>
+                            )}
+                          </li>
+                        )
+                      })}
+                    </ul>
+                  </section>
+                )}
 
                 {/* Saved Selection (Wishlist) */}
                 <section className="mv-soft-card p-5 sm:p-6">

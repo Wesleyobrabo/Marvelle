@@ -57,7 +57,7 @@ export function NewsletterForm() {
         className="sr-only"
         aria-hidden="true"
       />
-      <div className="flex items-center rounded-full border border-white/25 bg-[#000000] p-1.5">
+      <div className="flex items-center rounded-full border border-white/25 bg-[#000000] p-1.5 transition-shadow duration-150 ease-editorial focus-within:ring-2 focus-within:ring-[#ffb300]">
         <label htmlFor="newsletter-email" className="sr-only">
           {t.emailLabel}
         </label>
@@ -85,7 +85,7 @@ export function NewsletterForm() {
           type="submit"
           disabled={status === 'submitting'}
           aria-label={t.subscribeAria}
-          className="flex size-10 shrink-0 items-center justify-center rounded-full bg-gradient-to-b from-[#ffc93c] via-[#ffb300] to-[#e09600] text-[#000000] shadow-[3px_3px_8px_rgba(0,0,0,0.7),inset_0_1.5px_1.5px_rgba(255,255,255,0.6),inset_0_-1.5px_2px_rgba(140,85,0,0.45)] transition-all duration-150 ease-editorial hover:brightness-105 active:scale-95 disabled:opacity-60 lg:size-11"
+          className="mv-btn-3d-accent mv-no-select flex size-10 shrink-0 items-center justify-center rounded-full disabled:opacity-60 lg:size-11"
         >
           <ArrowRight aria-hidden="true" className="size-4" strokeWidth={1.75} />
         </button>

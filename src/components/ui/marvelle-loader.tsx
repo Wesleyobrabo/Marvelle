@@ -41,7 +41,7 @@ export function MarvelleLoader({
       )}
     >
       <svg
-        className={cn('mv-loader-svg block h-auto', SIZE_CLASSES[size])}
+        className={cn('block h-auto', SIZE_CLASSES[size])}
         viewBox="0 0 1618 1103"
         xmlns="http://www.w3.org/2000/svg"
         aria-hidden="true"
@@ -51,9 +51,9 @@ export function MarvelleLoader({
             <path d={MARK_PATH} fillRule="evenodd" />
           </clipPath>
           <linearGradient id={gradId} x1="0%" y1="0%" x2="100%" y2="0%">
-            <stop offset="0%" stopColor="#ffb300" />
-            <stop offset="68%" stopColor="#ffc024" />
-            <stop offset="100%" stopColor="#ffd266" />
+            <stop offset="0%" stopColor="#ffb300" stopOpacity={0.55} />
+            <stop offset="68%" stopColor="#ffb300" stopOpacity={0.85} />
+            <stop offset="100%" stopColor="#ffb300" stopOpacity={1} />
           </linearGradient>
         </defs>
 

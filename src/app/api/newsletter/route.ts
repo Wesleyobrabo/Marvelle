@@ -1,6 +1,8 @@
 import { NextResponse } from 'next/server'
+import { checkRateLimit, getClientIp } from '@/lib/rate-limit'
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/
+const NEWSLETTER_RATE_LIMIT = { limit: 5, windowMs: 15 * 60 * 1000 }
 
 type NewsletterPayload = {
   email?: unknown
@@ -136,6 +138,18 @@ async function notifyViaResend(email: string, locale: string): Promise<boolean> 
 }
 
 export async function POST(request: Request) {
+  const ip = getClientIp(request.headers)
+  const limitResult = await checkRateLimit(`newsletter:${ip}`, NEWSLETTER_RATE_LIMIT)
+  if (!limitResult.allowed) {
+    return NextResponse.json(
+      { ok: false, error: 'rate_limited' },
+      {
+        status: 429,
+        headers: { 'Retry-After': String(limitResult.retryAfterSeconds) },
+      },
+    )
+  }
+
   let raw: unknown
   try {
     raw = await request.json()
@@ -162,16 +176,23 @@ export async function POST(request: Request) {
       return NextResponse.json({ ok: false, error: 'invalid_email' }, { status: 400 })
     }
 
-    let provider = 'log'
+    let provider: 'klaviyo' | 'shopify' | 'resend' | 'log' = 'log'
     if (await subscribeViaKlaviyo(email)) {
       provider = 'klaviyo'
     } else if (await subscribeViaShopifyAdmin(email, locale)) {
       provider = 'shopify'
     } else if (await notifyViaResend(email, locale)) {
       provider = 'resend'
+    } else if (process.env.NODE_ENV === 'production') {
+      console.error('[newsletter] provider not configured in production', {
+        provider,
+        locale,
+        timestamp: new Date().toISOString(),
+      })
+      return NextResponse.json({ ok: false, error: 'service_unavailable' }, { status: 503 })
     } else {
       console.info('[newsletter] subscription recorded (configure KLAVIYO/SHOPIFY_ADMIN/RESEND to sync):', {
-        email,
+        provider,
         locale,
         timestamp: new Date().toISOString(),
       })
@@ -179,7 +200,9 @@ export async function POST(request: Request) {
 
     return NextResponse.json({ ok: true })
   } catch (error) {
-    console.error('[newsletter] failed to process subscription:', error)
+    console.error('[newsletter] failed to process subscription:', {
+      error: error instanceof Error ? error.message : 'unknown_error',
+    })
     return NextResponse.json({ ok: false, error: 'server_error' }, { status: 500 })
   }
 }

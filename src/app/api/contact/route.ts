@@ -1,6 +1,8 @@
 import { NextResponse } from 'next/server'
+import { checkRateLimit, getClientIp } from '@/lib/rate-limit'
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/
+const CONTACT_RATE_LIMIT = { limit: 5, windowMs: 15 * 60 * 1000 }
 
 type ContactPayload = {
   name?: unknown
@@ -11,7 +13,23 @@ type ContactPayload = {
   website?: unknown // honeypot
 }
 
+function sanitizeHeaderValue(value: string): string {
+  return value.replace(/[\r\n]+/g, ' ').trim()
+}
+
 export async function POST(request: Request) {
+  const ip = getClientIp(request.headers)
+  const limitResult = await checkRateLimit(`contact:${ip}`, CONTACT_RATE_LIMIT)
+  if (!limitResult.allowed) {
+    return NextResponse.json(
+      { ok: false, error: 'rate_limited' },
+      {
+        status: 429,
+        headers: { 'Retry-After': String(limitResult.retryAfterSeconds) },
+      },
+    )
+  }
+
   let raw: unknown
   try {
     raw = await request.json()
@@ -47,11 +65,13 @@ export async function POST(request: Request) {
     }
 
     const resendKey = process.env.RESEND_API_KEY
-    let provider = 'log'
+    let provider: 'resend' | 'log' = 'log'
 
     if (resendKey) {
       const inbox = process.env.CONTACT_INBOX_EMAIL || 'care@marvelle.com'
       const from = process.env.RESEND_FROM_EMAIL || 'Marvelle Client Care <onboarding@resend.dev>'
+      const safeName = sanitizeHeaderValue(name)
+      const safeOrderNumber = sanitizeHeaderValue(orderNumber)
 
       const response = await fetch('https://api.resend.com/emails', {
         method: 'POST',
@@ -64,11 +84,11 @@ export async function POST(request: Request) {
           from,
           to: [inbox],
           reply_to: email,
-          subject: `[Marvelle Apoio] ${name}${orderNumber ? ` · Encomenda ${orderNumber}` : ''}`,
+          subject: `[Marvelle Apoio] ${safeName}${safeOrderNumber ? ` · Encomenda ${safeOrderNumber}` : ''}`,
           text: [
-            `Nome: ${name}`,
+            `Nome: ${safeName}`,
             `Email: ${email}`,
-            orderNumber ? `Encomenda: ${orderNumber}` : null,
+            safeOrderNumber ? `Encomenda: ${safeOrderNumber}` : null,
             `Idioma: ${locale}`,
             '',
             message,
@@ -82,12 +102,18 @@ export async function POST(request: Request) {
         throw new Error(`Resend responded with ${response.status}`)
       }
       provider = 'resend'
+    } else if (process.env.NODE_ENV === 'production') {
+      console.error('[contact] provider not configured in production', {
+        provider,
+        locale,
+        timestamp: new Date().toISOString(),
+      })
+      return NextResponse.json({ ok: false, error: 'service_unavailable' }, { status: 503 })
     } else {
       console.info('[contact] message received (configure RESEND_API_KEY to forward to inbox):', {
-        name,
-        email,
-        orderNumber: orderNumber || undefined,
+        provider,
         locale,
+        hasOrderNumber: Boolean(orderNumber),
         messageLength: message.length,
         timestamp: new Date().toISOString(),
       })
@@ -95,7 +121,9 @@ export async function POST(request: Request) {
 
     return NextResponse.json({ ok: true })
   } catch (error) {
-    console.error('[contact] failed to process message:', error)
+    console.error('[contact] failed to process message:', {
+      error: error instanceof Error ? error.message : 'unknown_error',
+    })
     return NextResponse.json({ ok: false, error: 'server_error' }, { status: 500 })
   }
 }

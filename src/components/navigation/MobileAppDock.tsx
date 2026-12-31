@@ -16,18 +16,19 @@ import { useEffect, useRef, useState, type TouchEvent } from 'react'
 import { useCart } from '@/components/cart/CartProvider'
 import { useLocale } from '@/components/i18n/LocaleProvider'
 import { AnimatedBackground } from '@/components/ui/animated-background'
+import {
+  Drawer,
+  DrawerClose,
+  DrawerContent,
+  DrawerDescription,
+  DrawerTitle,
+} from '@/components/ui/drawer'
 import { TransitionPanel } from '@/components/ui/transition-panel'
 import { BrandMark } from '@/components/ui/wordmark'
 import { formatMoney, moneyFromAmount, toAmount } from '@/lib/format'
 import type { EditorialBanner } from '@/lib/sanity/types'
-import { cn } from '@/lib/utils'
 
 type DockTab = 'campaigns' | 'promotions'
-
-const DEFAULT_PERKS = [
-  'Complimentary shipping on orders over €120',
-  'Two complimentary samples with every order',
-]
 
 const tabVariants = {
   enter: (direction: number) => ({
@@ -77,24 +78,8 @@ export function MobileAppDock({
       setTab('campaigns')
       setDragY(0)
       touchStartY.current = null
-      return
     }
-
-    const previousOverflow = document.body.style.overflow
-    document.body.style.overflow = 'hidden'
-
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        onOpenChange(false)
-      }
-    }
-
-    window.addEventListener('keydown', handleKeyDown)
-    return () => {
-      document.body.style.overflow = previousOverflow
-      window.removeEventListener('keydown', handleKeyDown)
-    }
-  }, [open, onOpenChange])
+  }, [open])
 
   useEffect(() => {
     if (lastPathname.current !== pathname) {
@@ -108,7 +93,7 @@ export function MobileAppDock({
   const remaining = Math.max(0, freeShippingThreshold - subtotal)
   const shippingProgress =
     freeShippingThreshold > 0 ? Math.min(100, (subtotal / freeShippingThreshold) * 100) : 100
-  const perks = announcementMessages.length > 0 ? announcementMessages : DEFAULT_PERKS
+  const perks = announcementMessages.length > 0 ? announcementMessages : dict.nav.defaultPerks
   const direction = tab === 'promotions' ? 1 : -1
 
   const handleTouchStart = (event: TouchEvent<HTMLDivElement>) => {
@@ -142,49 +127,30 @@ export function MobileAppDock({
     onOpenMenu()
   }
 
-  const sheetTransform = !open
-    ? 'translateY(calc(100% + 28px))'
-    : dragY > 0
-      ? `translateY(${dragY}px)`
-      : 'translateY(0)'
-
-  const sheetTransition = !open
-    ? 'transform 250ms cubic-bezier(0.32, 0.72, 0, 1)'
-    : dragY > 0
-      ? 'none'
-      : 'transform 320ms cubic-bezier(0.22, 1, 0.36, 1)'
-
   return (
-    <>
-      {/* Backdrop scrim */}
-      <div
-        aria-hidden="true"
-        onClick={() => onOpenChange(false)}
-        className={cn(
-          'fixed inset-0 z-[70] bg-black/30 backdrop-blur-[3px] transition-opacity duration-250 lg:hidden',
-          open ? 'pointer-events-auto opacity-100' : 'pointer-events-none opacity-0',
-        )}
-      />
-
-      {/* Detached floating neumorphic iOS dock */}
-      <div
-        role="dialog"
-        aria-modal={open}
-        aria-hidden={!open}
-        inert={!open}
-        aria-label="Marvelle Quick Dock"
-        className={cn(
-          'fixed inset-x-2.5 bottom-[calc(10px+env(safe-area-inset-bottom))] z-[71] lg:hidden',
-          open ? 'pointer-events-auto' : 'pointer-events-none',
-        )}
+    <Drawer open={open} onOpenChange={onOpenChange}>
+      <DrawerContent
+        layout="dock"
+        className="inset-x-2.5 bottom-[calc(10px+env(safe-area-inset-bottom))] lg:hidden"
       >
+        <DrawerTitle className="sr-only">{dict.nav.quickDockAria}</DrawerTitle>
+        <DrawerDescription className="sr-only">
+          {isEn
+            ? 'Quick access to campaigns, perks, account, bag and menu.'
+            : 'Acesso rápido a campanhas, vantagens, conta, saco e menu.'}
+        </DrawerDescription>
+
         <div
           className="mv-soft-dock flex h-[396px] flex-col overflow-hidden"
-          style={{
-            transform: sheetTransform,
-            transition: sheetTransition,
-            willChange: 'transform',
-          }}
+          style={
+            dragY > 0
+              ? {
+                  transform: `translateY(${dragY}px)`,
+                  transition: 'none',
+                  willChange: 'transform',
+                }
+              : undefined
+          }
         >
           {/* Compact swipeable header with iOS segmented control */}
           <div
@@ -201,7 +167,7 @@ export function MobileAppDock({
                 <BrandMark className="h-[13px] w-auto text-foreground" />
               </span>
 
-              <div className="mv-soft-inset inline-flex items-center rounded-full p-1">
+              <div className="mv-soft-inset mv-no-select inline-flex items-center rounded-full p-1">
                 <AnimatedBackground
                   value={tab}
                   onValueChange={(id) => {
@@ -213,28 +179,26 @@ export function MobileAppDock({
                   <button
                     type="button"
                     data-id="campaigns"
-                    className="h-7 whitespace-nowrap rounded-full px-3 text-[10px] font-medium uppercase tracking-[0.09em] text-foreground/70 transition-colors duration-150 data-[checked=true]:text-background"
+                    className="mv-no-select h-7 whitespace-nowrap rounded-full px-3 text-[10px] font-medium uppercase tracking-[0.09em] text-foreground/70 transition-colors duration-150 data-[checked=true]:text-background"
                   >
                     {isEn ? 'Campaigns' : 'Campanhas'}
                   </button>
                   <button
                     type="button"
                     data-id="promotions"
-                    className="h-7 whitespace-nowrap rounded-full px-3 text-[10px] font-medium uppercase tracking-[0.09em] text-foreground/70 transition-colors duration-150 data-[checked=true]:text-background"
+                    className="mv-no-select h-7 whitespace-nowrap rounded-full px-3 text-[10px] font-medium uppercase tracking-[0.09em] text-foreground/70 transition-colors duration-150 data-[checked=true]:text-background"
                   >
                     {isEn ? 'Promotions' : 'Vantagens'}
                   </button>
                 </AnimatedBackground>
               </div>
 
-              <button
-                type="button"
-                onClick={() => onOpenChange(false)}
-                aria-label="Close quick dock"
+              <DrawerClose
+                aria-label={dict.nav.closeQuickDockAria}
                 className="mv-soft-raised-sm mv-soft-press flex size-8 shrink-0 items-center justify-center rounded-full text-foreground"
               >
                 <X aria-hidden="true" className="size-4" strokeWidth={1.6} />
-              </button>
+              </DrawerClose>
             </div>
           </div>
 
@@ -388,7 +352,7 @@ export function MobileAppDock({
               <Link
                 href={isSignedIn ? '/account' : '/sign-in'}
                 onClick={() => onOpenChange(false)}
-                className="flex h-[50px] min-w-0 flex-1 items-center justify-between gap-2 rounded-full bg-foreground pl-2 pr-4 text-background shadow-[0_6px_18px_rgba(0,0,0,0.18)] transition-all duration-150 active:scale-[0.985]"
+                className="mv-btn-3d-dark mv-no-select flex h-[50px] min-w-0 flex-1 items-center justify-between gap-2 rounded-full pl-2 pr-4"
               >
                 <span className="flex min-w-0 items-center gap-2.5">
                   <span className="flex size-8 shrink-0 items-center justify-center overflow-hidden rounded-full bg-background/12">
@@ -452,7 +416,7 @@ export function MobileAppDock({
             </div>
           </div>
         </div>
-      </div>
-    </>
+      </DrawerContent>
+    </Drawer>
   )
 }

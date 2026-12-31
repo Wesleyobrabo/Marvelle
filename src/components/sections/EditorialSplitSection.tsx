@@ -1,11 +1,24 @@
 import { ArrowUpRight } from 'lucide-react'
 import Image from 'next/image'
 import Link from 'next/link'
+import { DEFAULT_LOCALE, type Locale } from '@/lib/i18n/config'
+import { getDictionary } from '@/lib/i18n/dictionaries'
 import type { EditorialSplitSectionData } from '@/lib/sanity/types'
 
-export function EditorialSplitSection({ section }: { section: EditorialSplitSectionData }) {
+export function EditorialSplitSection({
+  section,
+  locale = DEFAULT_LOCALE,
+}: {
+  section: EditorialSplitSectionData
+  locale?: Locale
+}) {
+  const dict = getDictionary(locale)
+
   return (
-    <section aria-label="Editorial campaigns" className="w-full bg-[#ffffff] px-4 py-8 sm:px-6 lg:px-10 lg:py-14">
+    <section
+      aria-label={dict.nav.editorialCampaignsAria}
+      className="w-full bg-[#ffffff] px-4 py-8 sm:px-6 lg:px-10 lg:py-14"
+    >
       <div className="mx-auto grid w-full max-w-[1600px] gap-6 md:grid-cols-2 lg:gap-8">
       {section.blocks.slice(0, 2).map((block) => {
         const content = (

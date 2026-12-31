@@ -1,8 +1,13 @@
 'use server'
 
 import { randomUUID } from 'node:crypto'
-import { cookies } from 'next/headers'
+import { cookies, headers } from 'next/headers'
 import { moneyFromAmount } from '@/lib/format'
+import { localizeProduct } from '@/lib/i18n/catalog-pt'
+import type { Locale } from '@/lib/i18n/config'
+import { getDictionary } from '@/lib/i18n/dictionaries'
+import { getLocale } from '@/lib/i18n/server'
+import { checkRateLimit, getClientIp } from '@/lib/rate-limit'
 import { isShopifyConfigured } from '@/lib/shopify/client'
 import { findMockVariant } from '@/lib/shopify/mock'
 import {
@@ -23,8 +28,9 @@ const CART_COOKIE = 'marvelle_cart_id'
 const MOCK_CART_COOKIE = 'marvelle_mock_cart'
 const COOKIE_MAX_AGE = 60 * 60 * 24 * 30
 const MAX_QUANTITY = 10
-
-const GENERIC_ERROR = 'Something went wrong while updating your bag. Please try again.'
+const MAX_MOCK_LINES = 25
+const MAX_MOCK_COOKIE_BYTES = 3500
+const CART_RATE_LIMIT = { limit: 30, windowMs: 60 * 1000 }
 
 const COOKIE_OPTIONS = {
   httpOnly: true,
@@ -33,6 +39,12 @@ const COOKIE_OPTIONS = {
   path: '/',
   maxAge: COOKIE_MAX_AGE,
 } as const
+
+async function isCartRateLimited(): Promise<boolean> {
+  const ip = getClientIp(await headers())
+  const result = await checkRateLimit(`cart:${ip}`, CART_RATE_LIMIT)
+  return !result.allowed
+}
 
 /* -------------------------------------------------------------------------- */
 /* Mock cart stored in an HTTP-only cookie                                    */
@@ -60,13 +72,15 @@ function decodeMockCart(raw: string | undefined): StoredMockCart | null {
     if (!parsed?.id || !Array.isArray(parsed.lines)) return null
     return {
       id: String(parsed.id),
-      lines: parsed.lines.filter(
-        (line) =>
-          typeof line?.id === 'string' &&
-          typeof line?.variantId === 'string' &&
-          Number.isInteger(line?.quantity) &&
-          line.quantity > 0,
-      ),
+      lines: parsed.lines
+        .filter(
+          (line) =>
+            typeof line?.id === 'string' &&
+            typeof line?.variantId === 'string' &&
+            Number.isInteger(line?.quantity) &&
+            line.quantity > 0,
+        )
+        .slice(0, MAX_MOCK_LINES),
     }
   } catch {
     return null
@@ -78,17 +92,25 @@ async function readMockCartCookie(): Promise<StoredMockCart | null> {
   return decodeMockCart(cookieStore.get(MOCK_CART_COOKIE)?.value)
 }
 
-async function writeMockCartCookie(cart: StoredMockCart | null): Promise<void> {
+async function writeMockCartCookie(cart: StoredMockCart | null): Promise<boolean> {
   const cookieStore = await cookies()
   if (!cart || cart.lines.length === 0) {
     cookieStore.delete(MOCK_CART_COOKIE)
-    return
+    return true
   }
-  cookieStore.set(MOCK_CART_COOKIE, encodeMockCart(cart), COOKIE_OPTIONS)
+  if (cart.lines.length > MAX_MOCK_LINES) {
+    return false
+  }
+  const encoded = encodeMockCart(cart)
+  if (Buffer.byteLength(encoded, 'utf8') > MAX_MOCK_COOKIE_BYTES) {
+    return false
+  }
+  cookieStore.set(MOCK_CART_COOKIE, encoded, COOKIE_OPTIONS)
+  return true
 }
 
 /** Rehydrates the stored lines against the mock catalog (prices always fresh). */
-function resolveMockCart(stored: StoredMockCart | null): Cart | null {
+function resolveMockCart(stored: StoredMockCart | null, locale: Locale): Cart | null {
   if (!stored) return null
 
   const lines: CartLine[] = []
@@ -100,7 +122,9 @@ function resolveMockCart(stored: StoredMockCart | null): Cart | null {
     const found = findMockVariant(storedLine.variantId)
     if (!found) continue
 
-    const { product, variant } = found
+    const product = localizeProduct(found.product, locale)
+    const variant =
+      product.variants.find((entry) => entry.id === found.variant.id) ?? found.variant
     const lineTotal = Number(variant.price.amount) * storedLine.quantity
     currencyCode = variant.price.currencyCode
 
@@ -159,8 +183,10 @@ function parseQuantity(value: unknown, min: number): number | null {
 /* -------------------------------------------------------------------------- */
 
 export async function getCartAction(): Promise<Cart | null> {
+  const locale = await getLocale()
+
   if (!isShopifyConfigured()) {
-    return resolveMockCart(await readMockCartCookie())
+    return resolveMockCart(await readMockCartCookie(), locale)
   }
 
   const cookieStore = await cookies()
@@ -168,7 +194,7 @@ export async function getCartAction(): Promise<Cart | null> {
   if (!cartId) return null
 
   try {
-    const cart = await getCart(cartId)
+    const cart = await getCart(cartId, locale)
     if (!cart) cookieStore.delete(CART_COOKIE)
     return cart
   } catch (error) {
@@ -181,20 +207,27 @@ export async function addToCartAction(input: {
   variantId: string
   quantity?: number
 }): Promise<CartResult> {
+  const locale = await getLocale()
+  const dict = getDictionary(locale).cart
+
+  if (await isCartRateLimited()) {
+    return { cart: null, error: dict.rateLimited }
+  }
+
   const variantId = input?.variantId
   const quantity = parseQuantity(input?.quantity ?? 1, 1)
 
   if (!isShortString(variantId) || quantity === null) {
-    return { cart: null, error: 'Invalid item.' }
+    return { cart: null, error: dict.invalidItem }
   }
 
   if (!isShopifyConfigured()) {
     const found = findMockVariant(variantId)
-    if (!found) return { cart: null, error: 'This product is no longer available.' }
+    if (!found) return { cart: null, error: dict.productUnavailable }
     if (!found.variant.availableForSale) {
       return {
         cart: null,
-        error: `${found.product.title} (${found.variant.title}) is currently sold out.`,
+        error: dict.variantSoldOut,
       }
     }
 
@@ -204,6 +237,9 @@ export async function addToCartAction(input: {
     if (existing) {
       existing.quantity = Math.min(existing.quantity + quantity, MAX_QUANTITY)
     } else {
+      if (stored.lines.length >= MAX_MOCK_LINES) {
+        return { cart: null, error: dict.bagLimitReached }
+      }
       stored.lines.push({
         id: `mock-line-${randomUUID()}`,
         variantId,
@@ -211,8 +247,11 @@ export async function addToCartAction(input: {
       })
     }
 
-    await writeMockCartCookie(stored)
-    return { cart: resolveMockCart(stored), error: null }
+    const written = await writeMockCartCookie(stored)
+    if (!written) {
+      return { cart: null, error: dict.bagLimitReached }
+    }
+    return { cart: resolveMockCart(stored, locale), error: null }
   }
 
   try {
@@ -223,7 +262,7 @@ export async function addToCartAction(input: {
     let cart: Cart
     if (cartId) {
       try {
-        cart = await cartLinesAdd(cartId, lines)
+        cart = await cartLinesAdd(cartId, lines, locale)
       } catch (addError) {
         const msg = addError instanceof Error ? addError.message : ''
         const isExpiredCart = /does not exist|not found|invalid.*cart|expired/i.test(msg)
@@ -231,17 +270,17 @@ export async function addToCartAction(input: {
           throw addError
         }
         // Only recreate when the stored cart itself expired or was completed.
-        cart = await cartCreate(lines)
+        cart = await cartCreate(lines, locale)
       }
     } else {
-      cart = await cartCreate(lines)
+      cart = await cartCreate(lines, locale)
     }
 
     cookieStore.set(CART_COOKIE, cart.id, COOKIE_OPTIONS)
     return { cart, error: null }
   } catch (error) {
     console.error('[cart] addToCartAction failed:', error)
-    return { cart: null, error: GENERIC_ERROR }
+    return { cart: null, error: dict.genericError }
   }
 }
 
@@ -249,11 +288,18 @@ export async function updateCartLineAction(input: {
   lineId: string
   quantity: number
 }): Promise<CartResult> {
+  const locale = await getLocale()
+  const dict = getDictionary(locale).cart
+
+  if (await isCartRateLimited()) {
+    return { cart: null, error: dict.rateLimited }
+  }
+
   const lineId = input?.lineId
   const quantity = parseQuantity(input?.quantity, 1)
 
   if (!isShortString(lineId) || quantity === null) {
-    return { cart: null, error: 'Invalid quantity.' }
+    return { cart: null, error: dict.invalidQuantity }
   }
 
   if (!isShopifyConfigured()) {
@@ -261,33 +307,43 @@ export async function updateCartLineAction(input: {
     if (!stored) return { cart: null, error: null }
 
     const line = stored.lines.find((entry) => entry.id === lineId)
-    if (!line) return { cart: resolveMockCart(stored), error: null }
+    if (!line) return { cart: resolveMockCart(stored, locale), error: null }
 
     line.quantity = quantity
-    await writeMockCartCookie(stored)
-    return { cart: resolveMockCart(stored), error: null }
+    const written = await writeMockCartCookie(stored)
+    if (!written) {
+      return { cart: null, error: dict.bagLimitReached }
+    }
+    return { cart: resolveMockCart(stored, locale), error: null }
   }
 
   try {
     const cookieStore = await cookies()
     const cartId = cookieStore.get(CART_COOKIE)?.value
     if (!cartId) {
-      return { cart: null, error: 'Your bag has expired. Please add the item again.' }
+      return { cart: null, error: dict.bagExpired }
     }
 
-    const cart = await cartLinesUpdate(cartId, [{ id: lineId, quantity }])
+    const cart = await cartLinesUpdate(cartId, [{ id: lineId, quantity }], locale)
     return { cart, error: null }
   } catch (error) {
     console.error('[cart] updateCartLineAction failed:', error)
-    return { cart: null, error: GENERIC_ERROR }
+    return { cart: null, error: dict.genericError }
   }
 }
 
 export async function removeCartLineAction(input: { lineId: string }): Promise<CartResult> {
+  const locale = await getLocale()
+  const dict = getDictionary(locale).cart
+
+  if (await isCartRateLimited()) {
+    return { cart: null, error: dict.rateLimited }
+  }
+
   const lineId = input?.lineId
 
   if (!isShortString(lineId)) {
-    return { cart: null, error: 'Invalid item.' }
+    return { cart: null, error: dict.invalidItem }
   }
 
   if (!isShopifyConfigured()) {
@@ -299,7 +355,7 @@ export async function removeCartLineAction(input: { lineId: string }): Promise<C
       lines: stored.lines.filter((line) => line.id !== lineId),
     }
     await writeMockCartCookie(nextCart)
-    return { cart: resolveMockCart(nextCart), error: null }
+    return { cart: resolveMockCart(nextCart, locale), error: null }
   }
 
   try {
@@ -307,36 +363,56 @@ export async function removeCartLineAction(input: { lineId: string }): Promise<C
     const cartId = cookieStore.get(CART_COOKIE)?.value
     if (!cartId) return { cart: null, error: null }
 
-    const cart = await cartLinesRemove(cartId, [lineId])
+    const cart = await cartLinesRemove(cartId, [lineId], locale)
     return { cart, error: null }
   } catch (error) {
     console.error('[cart] removeCartLineAction failed:', error)
-    return { cart: null, error: GENERIC_ERROR }
+    return { cart: null, error: dict.genericError }
   }
 }
 
 /** Empties the bag. Used by the demo checkout confirmation on the mock catalog. */
 export async function clearCartAction(): Promise<CartResult> {
+  const locale = await getLocale()
+  const dict = getDictionary(locale).cart
+
+  if (await isCartRateLimited()) {
+    return { cart: null, error: dict.rateLimited }
+  }
+
   if (!isShopifyConfigured()) {
     await writeMockCartCookie(null)
     return { cart: null, error: null }
   }
 
-  try {
-    const cookieStore = await cookies()
-    const cartId = cookieStore.get(CART_COOKIE)?.value
-    if (!cartId) return { cart: null, error: null }
+  const cookieStore = await cookies()
+  const cartId = cookieStore.get(CART_COOKIE)?.value
+  if (!cartId) return { cart: null, error: null }
 
-    const current = await getCart(cartId)
-    if (!current || current.lines.length === 0) return { cart: null, error: null }
+  try {
+    const current = await getCart(cartId, locale)
+    if (!current) {
+      cookieStore.delete(CART_COOKIE)
+      return { cart: null, error: null }
+    }
+    if (current.lines.length === 0) {
+      cookieStore.delete(CART_COOKIE)
+      return { cart: null, error: null }
+    }
 
     const cart = await cartLinesRemove(
       cartId,
       current.lines.map((line) => line.id),
+      locale,
     )
     return { cart, error: null }
   } catch (error) {
+    const msg = error instanceof Error ? error.message : ''
+    if (/does not exist|not found|invalid.*cart|expired/i.test(msg)) {
+      cookieStore.delete(CART_COOKIE)
+      return { cart: null, error: null }
+    }
     console.error('[cart] clearCartAction failed:', error)
-    return { cart: null, error: GENERIC_ERROR }
+    return { cart: null, error: dict.genericError }
   }
 }

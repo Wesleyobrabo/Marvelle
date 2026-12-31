@@ -2,7 +2,7 @@
 
 import { useUser } from '@clerk/nextjs'
 import { Check, Star } from 'lucide-react'
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { useLocale } from '@/components/i18n/LocaleProvider'
 import { buttonClasses } from '@/components/ui/button'
 import { notifyDock } from '@/lib/dock-notify'
@@ -55,17 +55,16 @@ export function ProductReviews({
   const [submitting, setSubmitting] = useState(false)
   const [status, setStatus] = useState<'idle' | 'success' | 'error'>('idle')
   const [errorMsg, setErrorMsg] = useState('')
+  const hasPrefilledRef = useRef(false)
 
   useEffect(() => {
-    if (user) {
-      if (!name && (user.fullName || user.firstName)) {
-        setName(user.fullName || user.firstName || '')
-      }
-      if (!email && user.primaryEmailAddress?.emailAddress) {
-        setEmail(user.primaryEmailAddress.emailAddress)
-      }
-    }
-  }, [user, name, email])
+    if (!user || hasPrefilledRef.current) return
+    hasPrefilledRef.current = true
+    const fullName = user.fullName || user.firstName || ''
+    const primaryEmail = user.primaryEmailAddress?.emailAddress || ''
+    if (fullName) setName(fullName)
+    if (primaryEmail) setEmail(primaryEmail)
+  }, [user])
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
@@ -282,7 +281,7 @@ export function ProductReviews({
                   placeholder={isEn ? 'Your name' : 'O seu nome'}
                   value={name}
                   onChange={(event) => setName(event.target.value)}
-                  className="h-11 rounded-[16px] border border-black/15 bg-[#ffffff] px-4 text-sm text-foreground outline-none focus:border-[#000000]"
+                  className="h-11 rounded-[16px] border border-black/15 bg-[#ffffff] px-4 text-sm text-foreground focus:border-[#000000] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#ffb300]"
                 />
                 <input
                   type="email"
@@ -290,7 +289,7 @@ export function ProductReviews({
                   placeholder={isEn ? 'Your email (not published)' : 'O seu e-mail (não publicado)'}
                   value={email}
                   onChange={(event) => setEmail(event.target.value)}
-                  className="h-11 rounded-[16px] border border-black/15 bg-[#ffffff] px-4 text-sm text-foreground outline-none focus:border-[#000000]"
+                  className="h-11 rounded-[16px] border border-black/15 bg-[#ffffff] px-4 text-sm text-foreground focus:border-[#000000] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#ffb300]"
                 />
               </div>
 
@@ -299,7 +298,7 @@ export function ProductReviews({
                 placeholder={isEn ? 'Headline (optional)' : 'Título curto (opcional)'}
                 value={title}
                 onChange={(event) => setTitle(event.target.value)}
-                className="h-11 rounded-[16px] border border-black/15 bg-[#ffffff] px-4 text-sm text-foreground outline-none focus:border-[#000000]"
+                className="h-11 rounded-[16px] border border-black/15 bg-[#ffffff] px-4 text-sm text-foreground focus:border-[#000000] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#ffb300]"
               />
 
               <textarea
@@ -312,7 +311,7 @@ export function ProductReviews({
                 }
                 value={body}
                 onChange={(event) => setBody(event.target.value)}
-                className="rounded-[18px] border border-black/15 bg-[#ffffff] p-4 text-sm text-foreground outline-none focus:border-[#000000]"
+                className="rounded-[18px] border border-black/15 bg-[#ffffff] p-4 text-sm text-foreground focus:border-[#000000] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#ffb300]"
               />
 
               {status === 'error' && errorMsg && (

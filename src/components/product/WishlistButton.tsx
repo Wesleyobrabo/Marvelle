@@ -8,7 +8,6 @@ import { notifyDock } from '@/lib/dock-notify'
 import { cn } from '@/lib/utils'
 
 const STORAGE_KEY = 'marvelle_wishlist'
-const DEFAULT_WISHLIST = ['hydra-veil-serum', 'nuit-repair-cream']
 
 function readLocalWishlist(): string[] {
   if (typeof window === 'undefined') return []
@@ -30,15 +29,21 @@ function writeLocalWishlist(handles: string[]) {
   }
 }
 
-export function WishlistButton({
-  handle,
-  productTitle,
-  className,
-}: {
-  handle: string
+type WishlistButtonProps = (
+  | { handle: string; productHandle?: never }
+  | { productHandle: string; handle?: never }
+) & {
   productTitle: string
   className?: string
-}) {
+}
+
+export function WishlistButton({
+  handle,
+  productHandle,
+  productTitle,
+  className,
+}: WishlistButtonProps) {
+  const resolvedHandle = productHandle ?? handle ?? ''
   const { user, isSignedIn } = useUser()
   const { locale } = useLocale()
   const isEn = locale === 'en'
@@ -57,10 +62,10 @@ export function WishlistButton({
   const clerkMetadata = (user?.unsafeMetadata ?? {}) as { wishlist?: string[] }
   const serverList = Array.isArray(clerkMetadata.wishlist)
     ? clerkMetadata.wishlist
-    : DEFAULT_WISHLIST
+    : []
 
   const activeList = isSignedIn ? serverList : localList
-  const isSaved = optimisticSaved ?? activeList.includes(handle)
+  const isSaved = optimisticSaved ?? activeList.includes(resolvedHandle)
 
   const handleToggle = async (event: MouseEvent<HTMLButtonElement>) => {
     event.preventDefault()
@@ -69,8 +74,8 @@ export function WishlistButton({
 
     const nextSaved = !isSaved
     const nextList = nextSaved
-      ? Array.from(new Set([handle, ...activeList]))
-      : activeList.filter((item) => item !== handle)
+      ? Array.from(new Set([resolvedHandle, ...activeList]))
+      : activeList.filter((item) => item !== resolvedHandle)
 
     setOptimisticSaved(nextSaved)
     notifyDock({

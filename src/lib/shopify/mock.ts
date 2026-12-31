@@ -1,3 +1,5 @@
+import { localizeProduct } from '@/lib/i18n/catalog-pt'
+import { DEFAULT_LOCALE, type Locale } from '@/lib/i18n/config'
 import type {
   Collection,
   Money,
@@ -482,46 +484,108 @@ export function findMockVariant(
   return null
 }
 
-export function searchMockProducts(query: string, limit = 6): Product[] {
-  const terms = query
-    .trim()
+export function normalizeSearchText(value: string): string {
+  return value
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
     .toLowerCase()
-    .split(/\s+/)
-    .filter(Boolean)
+    .replace(/\s+/g, ' ')
+    .trim()
+}
+
+const SEARCH_SYNONYM_GROUPS: readonly (readonly string[])[] = [
+  ['batom', 'lipstick'],
+  ['mascara capilar', 'hair mask'],
+  ['creme de noite', 'night cream', 'nuit'],
+  ['serum', 'sérum'],
+  ['rosto', 'skincare'],
+  ['labios', 'lips'],
+  ['cabelo', 'hair'],
+  ['maquilhagem', 'makeup'],
+]
+
+const NORMALIZED_SYNONYM_GROUPS: string[][] = SEARCH_SYNONYM_GROUPS.map((group) =>
+  Array.from(new Set(group.map((phrase) => normalizeSearchText(phrase)).filter(Boolean))),
+)
+
+function expandSearchSynonyms(normalizedText: string): string {
+  if (!normalizedText) return ''
+  const additions: string[] = []
+  for (const group of NORMALIZED_SYNONYM_GROUPS) {
+    if (group.some((phrase) => normalizedText.includes(phrase))) {
+      additions.push(...group)
+    }
+  }
+  return additions.length > 0 ? `${normalizedText} ${additions.join(' ')}` : normalizedText
+}
+
+export function searchMockProducts(
+  query: string,
+  limit = 6,
+  locale: Locale = DEFAULT_LOCALE,
+): Product[] {
+  const normalizedQuery = normalizeSearchText(query)
+  const terms = normalizedQuery.split(' ').filter(Boolean)
 
   if (terms.length === 0) return []
 
   return mockProducts
     .map((product) => {
-      const title = product.title.toLowerCase()
-      const haystack = [
-        title,
-        product.productType,
-        product.description,
-        ...product.tags,
-        ...product.variants.flatMap((variant) =>
-          variant.selectedOptions.map((option) => option.value),
-        ),
-      ]
-        .join(' ')
-        .toLowerCase()
+      const ptProduct = localizeProduct(product, 'pt-PT')
+      const activeProduct = locale === 'pt-PT' ? ptProduct : product
 
-      if (!terms.every((term) => haystack.includes(term))) {
+      const enTitle = normalizeSearchText(product.title)
+      const ptTitle = normalizeSearchText(ptProduct.title)
+      const titleIndex = expandSearchSynonyms(`${enTitle} ${ptTitle}`)
+
+      const enType = normalizeSearchText(product.productType)
+      const ptType = normalizeSearchText(ptProduct.productType)
+      const typeIndex = expandSearchSynonyms(`${enType} ${ptType}`)
+
+      const activePrimary = expandSearchSynonyms(
+        normalizeSearchText(`${activeProduct.title} ${activeProduct.productType}`),
+      )
+
+      const fullIndex = expandSearchSynonyms(
+        normalizeSearchText(
+          [
+            product.title,
+            product.productType,
+            product.description,
+            ...product.tags,
+            ...product.variants.flatMap((variant) =>
+              variant.selectedOptions.map((option) => option.value),
+            ),
+            ptProduct.title,
+            ptProduct.productType,
+            ptProduct.description,
+            ...ptProduct.variants.flatMap((variant) =>
+              variant.selectedOptions.map((option) => option.value),
+            ),
+          ].join(' '),
+        ),
+      )
+
+      if (!terms.every((term) => fullIndex.includes(term))) {
         return { product, score: -1 }
       }
 
-      const score = terms.reduce(
+      const termScore = terms.reduce(
         (total, term) =>
           total +
-          (title.includes(term) ? 3 : 0) +
-          (product.productType.toLowerCase().includes(term) ? 2 : 0),
+          (titleIndex.includes(term) ? 3 : 0) +
+          (typeIndex.includes(term) ? 2 : 0) +
+          (activePrimary.includes(term) ? 1 : 0),
         0,
       )
+      const phraseBonus =
+        (titleIndex.includes(normalizedQuery) ? 5 : 0) +
+        (typeIndex.includes(normalizedQuery) ? 2 : 0)
 
-      return { product, score }
+      return { product, score: termScore + phraseBonus }
     })
     .filter((entry) => entry.score >= 0)
     .sort((a, b) => b.score - a.score)
     .slice(0, limit)
-    .map((entry) => entry.product)
+    .map((entry) => localizeProduct(entry.product, locale))
 }

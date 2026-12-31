@@ -1,14 +1,49 @@
 import type { Locale } from './config'
 import type { Collection, Product } from '@/lib/shopify/types'
 
-const PRODUCT_TYPE_PT: Record<string, string> = {
-  skincare: 'Rosto',
-  hair: 'Cabelo',
-  makeup: 'Maquilhagem',
-  lips: 'Lábios',
-  body: 'Corpo',
-  fragrance: 'Fragrância',
+function normalizeLookupText(value: string): string {
+  return value
+    .trim()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/\s+/g, ' ')
 }
+
+function slugifyCanonicalKey(value: string): string {
+  return normalizeLookupText(value)
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+}
+
+function buildReverseLookup(
+  labels: Record<string, Record<Locale, string>>,
+): Record<string, string> {
+  const reverse: Record<string, string> = {}
+  for (const [canonical, localized] of Object.entries(labels)) {
+    const candidates = [
+      canonical,
+      localized['pt-PT'],
+      localized.en,
+    ]
+    for (const candidate of candidates) {
+      reverse[normalizeLookupText(candidate)] = canonical
+      reverse[slugifyCanonicalKey(candidate)] = canonical
+    }
+  }
+  return reverse
+}
+
+const CATEGORY_LABELS: Record<string, Record<Locale, string>> = {
+  skincare: { 'pt-PT': 'Rosto', en: 'Skincare' },
+  hair: { 'pt-PT': 'Cabelo', en: 'Hair' },
+  makeup: { 'pt-PT': 'Maquilhagem', en: 'Makeup' },
+  lips: { 'pt-PT': 'Lábios', en: 'Lips' },
+  body: { 'pt-PT': 'Corpo', en: 'Body' },
+  fragrance: { 'pt-PT': 'Fragrância', en: 'Fragrance' },
+}
+
+const CATEGORY_TO_CANONICAL = buildReverseLookup(CATEGORY_LABELS)
 
 const OPTION_NAME_PT: Record<string, string> = {
   size: 'Tamanho',
@@ -19,15 +54,53 @@ const OPTION_NAME_PT: Record<string, string> = {
   volume: 'Volume',
 }
 
-const OPTION_VALUE_PT: Record<string, string> = {
-  '01 light': '01 Claro',
-  '02 medium': '02 Médio',
-  '03 deep': '03 Profundo',
-  '04 rich': '04 Intenso',
-  translucent: 'Translúcido',
-  beige: 'Bege',
-  clear: 'Transparente',
-  'rose tint': 'Tom Rosa',
+const OPTION_VALUE_LABELS: Record<string, Record<Locale, string>> = {
+  '01-light': { 'pt-PT': '01 Claro', en: '01 Light' },
+  '02-medium': { 'pt-PT': '02 Médio', en: '02 Medium' },
+  '03-deep': { 'pt-PT': '03 Profundo', en: '03 Deep' },
+  '04-rich': { 'pt-PT': '04 Intenso', en: '04 Rich' },
+  translucent: { 'pt-PT': 'Translúcido', en: 'Translucent' },
+  beige: { 'pt-PT': 'Bege', en: 'Beige' },
+  clear: { 'pt-PT': 'Transparente', en: 'Clear' },
+  'rose-tint': { 'pt-PT': 'Tom Rosa', en: 'Rose Tint' },
+  'rouge-01': { 'pt-PT': 'Rouge 01', en: 'Rouge 01' },
+  'nude-02': { 'pt-PT': 'Nude 02', en: 'Nude 02' },
+  'rosewood-03': { 'pt-PT': 'Rosewood 03', en: 'Rosewood 03' },
+  'berry-04': { 'pt-PT': 'Berry 04', en: 'Berry 04' },
+}
+
+const OPTION_VALUE_TO_CANONICAL = buildReverseLookup(OPTION_VALUE_LABELS)
+
+export function toCanonicalCategoryKey(value: string): string {
+  const normalized = normalizeLookupText(value)
+  if (!normalized) return ''
+  const slug = slugifyCanonicalKey(value)
+  return CATEGORY_TO_CANONICAL[normalized] ?? CATEGORY_TO_CANONICAL[slug] ?? slug
+}
+
+export function getCategoryLabel(
+  keyOrValue: string,
+  locale: Locale,
+  fallback?: string,
+): string {
+  const canonical = toCanonicalCategoryKey(keyOrValue)
+  return CATEGORY_LABELS[canonical]?.[locale] ?? fallback ?? keyOrValue
+}
+
+export function toCanonicalOptionValueKey(value: string): string {
+  const normalized = normalizeLookupText(value)
+  if (!normalized) return ''
+  const slug = slugifyCanonicalKey(value)
+  return OPTION_VALUE_TO_CANONICAL[normalized] ?? OPTION_VALUE_TO_CANONICAL[slug] ?? slug
+}
+
+export function getOptionValueLabel(
+  keyOrValue: string,
+  locale: Locale,
+  fallback?: string,
+): string {
+  const canonical = toCanonicalOptionValueKey(keyOrValue)
+  return OPTION_VALUE_LABELS[canonical]?.[locale] ?? fallback ?? keyOrValue
 }
 
 const PRODUCT_DESCRIPTION_PT: Record<string, string> = {
@@ -121,8 +194,7 @@ function translateKey(map: Record<string, string>, value: string): string {
 }
 
 export function localizeOptionValue(value: string, locale: Locale): string {
-  if (locale !== 'pt-PT') return value
-  return translateKey(OPTION_VALUE_PT, value)
+  return getOptionValueLabel(value, locale, value)
 }
 
 export function localizeProduct(product: Product, locale: Locale): Product {
@@ -134,13 +206,13 @@ export function localizeProduct(product: Product, locale: Locale): Product {
   const localizedOptions = product.options.map((option) => ({
     ...option,
     name: translateKey(OPTION_NAME_PT, option.name),
-    values: option.values.map((value) => translateKey(OPTION_VALUE_PT, value)),
+    values: option.values.map((value) => getOptionValueLabel(value, locale, value)),
   }))
 
   const localizedVariants = product.variants.map((variant) => {
     const selectedOptions = variant.selectedOptions.map((option) => ({
       name: translateKey(OPTION_NAME_PT, option.name),
-      value: translateKey(OPTION_VALUE_PT, option.value),
+      value: getOptionValueLabel(option.value, locale, option.value),
     }))
     return {
       ...variant,
@@ -151,7 +223,7 @@ export function localizeProduct(product: Product, locale: Locale): Product {
 
   return {
     ...product,
-    productType: translateKey(PRODUCT_TYPE_PT, product.productType),
+    productType: getCategoryLabel(product.productType, locale, product.productType),
     description: localizedDescription,
     options: localizedOptions,
     variants: localizedVariants,

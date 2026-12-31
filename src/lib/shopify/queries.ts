@@ -145,6 +145,36 @@ query SearchProducts($query: String!, $first: Int!, $language: LanguageCode!) @i
 ${CATALOG_FRAGMENTS}
 `
 
+const SITEMAP_PRODUCTS_QUERY = `
+query SitemapProducts($first: Int!, $after: String) {
+  products(first: $first, after: $after) {
+    nodes {
+      handle
+      updatedAt
+    }
+    pageInfo {
+      hasNextPage
+      endCursor
+    }
+  }
+}
+`
+
+const SITEMAP_COLLECTIONS_QUERY = `
+query SitemapCollections($first: Int!, $after: String) {
+  collections(first: $first, after: $after) {
+    nodes {
+      handle
+      updatedAt
+    }
+    pageInfo {
+      hasNextPage
+      endCursor
+    }
+  }
+}
+`
+
 /* -------------------------------------------------------------------------- */
 /* Reads (with automatic mock fallback)                                       */
 /* -------------------------------------------------------------------------- */
@@ -277,7 +307,7 @@ export async function searchProducts(
   if (!normalized) return []
 
   if (!isShopifyConfigured()) {
-    return searchMockProducts(normalized, limit).map((product) => localizeProduct(product, locale))
+    return searchMockProducts(normalized, limit, locale)
   }
 
   try {
@@ -292,7 +322,7 @@ export async function searchProducts(
       .map((node) => localizeProduct(normalizeProduct(node), locale))
   } catch (error) {
     console.error('[shopify] searchProducts failed — falling back to the mock catalog.', error)
-    return searchMockProducts(normalized, limit).map((product) => localizeProduct(product, locale))
+    return searchMockProducts(normalized, limit, locale)
   }
 }
 
@@ -306,4 +336,98 @@ export function getStaticCollectionHandles(): string[] {
 
 export function getStaticProductHandles(): string[] {
   return isShopifyConfigured() ? [] : getMockProductHandles()
+}
+
+export type SitemapEntry = {
+  handle: string
+  updatedAt: string
+}
+
+type SitemapConnection = {
+  nodes: SitemapEntry[]
+  pageInfo: {
+    hasNextPage: boolean
+    endCursor: string | null
+  }
+}
+
+const SITEMAP_PAGE_SIZE = 250
+const SITEMAP_MAX_PAGES = 40
+
+export async function getAllProductSitemapEntries(): Promise<SitemapEntry[]> {
+  const fallback = () => {
+    const now = new Date().toISOString()
+    return getMockProductHandles().map((handle) => ({ handle, updatedAt: now }))
+  }
+
+  if (!isShopifyConfigured()) {
+    return fallback()
+  }
+
+  try {
+    const entries: SitemapEntry[] = []
+    let after: string | null = null
+
+    for (let page = 0; page < SITEMAP_MAX_PAGES; page += 1) {
+      const data: { products: SitemapConnection } = await shopifyFetch<{
+        products: SitemapConnection
+      }>({
+        query: SITEMAP_PRODUCTS_QUERY,
+        variables: { first: SITEMAP_PAGE_SIZE, after },
+        tags: ['products'],
+      })
+      entries.push(...data.products.nodes)
+      if (!data.products.pageInfo.hasNextPage || !data.products.pageInfo.endCursor) {
+        break
+      }
+      after = data.products.pageInfo.endCursor
+    }
+
+    return entries
+  } catch (error) {
+    console.error(
+      '[shopify] getAllProductSitemapEntries failed — falling back to mock handles.',
+      error,
+    )
+    return fallback()
+  }
+}
+
+export async function getAllCollectionSitemapEntries(): Promise<SitemapEntry[]> {
+  const fallback = () => {
+    const now = new Date().toISOString()
+    return getMockCollectionHandles().map((handle) => ({ handle, updatedAt: now }))
+  }
+
+  if (!isShopifyConfigured()) {
+    return fallback()
+  }
+
+  try {
+    const entries: SitemapEntry[] = []
+    let after: string | null = null
+
+    for (let page = 0; page < SITEMAP_MAX_PAGES; page += 1) {
+      const data: { collections: SitemapConnection } = await shopifyFetch<{
+        collections: SitemapConnection
+      }>({
+        query: SITEMAP_COLLECTIONS_QUERY,
+        variables: { first: SITEMAP_PAGE_SIZE, after },
+        tags: ['collections'],
+      })
+      entries.push(...data.collections.nodes)
+      if (!data.collections.pageInfo.hasNextPage || !data.collections.pageInfo.endCursor) {
+        break
+      }
+      after = data.collections.pageInfo.endCursor
+    }
+
+    return entries
+  } catch (error) {
+    console.error(
+      '[shopify] getAllCollectionSitemapEntries failed — falling back to mock handles.',
+      error,
+    )
+    return fallback()
+  }
 }

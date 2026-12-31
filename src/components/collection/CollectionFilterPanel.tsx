@@ -15,7 +15,7 @@ import type {
   FilterState,
   SortValue,
 } from './collectionFilters'
-import { formatCategoryLabel, SORT_OPTIONS } from './collectionFilters'
+import { formatFilterValueLabel, SORT_OPTIONS } from './collectionFilters'
 
 type FilterGroup = {
   key: FilterGroupKey
@@ -112,9 +112,7 @@ export function CollectionFilterPanel({
                           onCheckedChange={() => onToggle(group.key, value)}
                         />
                         <span>
-                          {group.key === 'categories'
-                            ? formatCategoryLabel(value, locale)
-                            : value}
+                          {formatFilterValueLabel(group.key, value, locale, options.labels)}
                         </span>
                       </label>
                     </li>

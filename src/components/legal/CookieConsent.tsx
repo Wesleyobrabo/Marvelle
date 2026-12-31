@@ -1,15 +1,16 @@
 'use client'
 
 import { Analytics } from '@vercel/analytics/next'
+import { SpeedInsights } from '@vercel/speed-insights/next'
 import Link from 'next/link'
 import {
   createContext,
+  type ReactNode,
   useCallback,
   useContext,
   useEffect,
   useMemo,
   useState,
-  type ReactNode,
 } from 'react'
 import { useLocale } from '@/components/i18n/LocaleProvider'
 import { buttonClasses } from '@/components/ui/button'
@@ -45,9 +46,7 @@ export function useCookieConsent(): CookieConsentContextValue {
 
 function readConsentCookie(): ConsentPreferences | null {
   if (typeof document === 'undefined') return null
-  const match = document.cookie
-    .split('; ')
-    .find((entry) => entry.startsWith(`${CONSENT_COOKIE}=`))
+  const match = document.cookie.split('; ').find((entry) => entry.startsWith(`${CONSENT_COOKIE}=`))
   if (!match) return null
 
   const raw = decodeURIComponent(match.slice(CONSENT_COOKIE.length + 1))
@@ -63,7 +62,9 @@ function readConsentCookie(): ConsentPreferences | null {
 
 function writeConsentCookie(prefs: ConsentPreferences): void {
   const value = `v=1&analytics=${prefs.analytics ? '1' : '0'}&marketing=${prefs.marketing ? '1' : '0'}`
-  document.cookie = `${CONSENT_COOKIE}=${encodeURIComponent(value)}; path=/; max-age=${CONSENT_MAX_AGE}; SameSite=Lax`
+  const secure =
+    typeof window !== 'undefined' && window.location.protocol === 'https:' ? '; Secure' : ''
+  document.cookie = `${CONSENT_COOKIE}=${encodeURIComponent(value)}; path=/; max-age=${CONSENT_MAX_AGE}; SameSite=Lax${secure}`
 }
 
 export function CookieConsentProvider({ children }: { children: ReactNode }) {
@@ -112,13 +113,26 @@ export function CookieConsentProvider({ children }: { children: ReactNode }) {
       rejectNonEssential,
       savePreferences,
     }),
-    [consent, hydrated, isBannerOpen, openPreferences, acceptAll, rejectNonEssential, savePreferences],
+    [
+      consent,
+      hydrated,
+      isBannerOpen,
+      openPreferences,
+      acceptAll,
+      rejectNonEssential,
+      savePreferences,
+    ],
   )
 
   return (
     <CookieConsentContext.Provider value={value}>
       {children}
-      {process.env.NODE_ENV === 'production' && consent?.analytics && <Analytics />}
+      {process.env.NODE_ENV === 'production' && consent?.analytics && (
+        <>
+          <Analytics />
+          <SpeedInsights />
+        </>
+      )}
     </CookieConsentContext.Provider>
   )
 }
@@ -133,7 +147,7 @@ export function CookiePreferencesButton({ className }: { className?: string }) {
       type="button"
       onClick={openPreferences}
       className={cn(
-        'inline-flex h-11 items-center text-[11px] font-medium uppercase tracking-[0.08em] text-muted-foreground underline underline-offset-4 transition-colors duration-150 ease-editorial hover:text-foreground',
+        'mv-no-select inline-flex h-11 items-center text-[11px] font-medium uppercase tracking-[0.08em] text-muted-foreground underline underline-offset-4 transition-colors duration-150 ease-editorial hover:text-foreground',
         className,
       )}
     >
@@ -187,8 +201,8 @@ export function CookieConsentBanner() {
             </>
           ) : (
             <>
-              Utilizamos cookies essenciais para manter o seu saco, idioma e sessão a funcionar.
-              Com o seu consentimento, utilizamos também cookies de análise para melhorar a loja.
+              Utilizamos cookies essenciais para manter o seu saco, idioma e sessão a funcionar. Com
+              o seu consentimento, utilizamos também cookies de análise para melhorar a loja.
               Consulte a nossa{' '}
               <Link
                 href="/legal/privacy-policy"
@@ -221,9 +235,7 @@ export function CookieConsentBanner() {
 
             <label className="flex cursor-pointer items-start justify-between gap-4">
               <div>
-                <p className="font-medium text-foreground">
-                  {isEn ? 'Analytics' : 'Análise'}
-                </p>
+                <p className="font-medium text-foreground">{isEn ? 'Analytics' : 'Análise'}</p>
                 <p className="text-muted-foreground">
                   {isEn
                     ? 'Helps us understand performance and improve the experience.'
@@ -263,14 +275,18 @@ export function CookieConsentBanner() {
               <button
                 type="button"
                 onClick={() => savePreferences({ analytics, marketing })}
-                className={buttonClasses({ size: 'sm', className: 'flex-1' })}
+                className={buttonClasses({ size: 'sm', className: 'mv-no-select flex-1' })}
               >
                 {isEn ? 'Save preferences' : 'Guardar preferências'}
               </button>
               <button
                 type="button"
                 onClick={rejectNonEssential}
-                className={buttonClasses({ variant: 'outline', size: 'sm', className: 'flex-1' })}
+                className={buttonClasses({
+                  variant: 'outline',
+                  size: 'sm',
+                  className: 'mv-no-select flex-1',
+                })}
               >
                 {isEn ? 'Essential only' : 'Apenas essenciais'}
               </button>
@@ -280,21 +296,29 @@ export function CookieConsentBanner() {
               <button
                 type="button"
                 onClick={acceptAll}
-                className={buttonClasses({ size: 'sm', className: 'flex-1' })}
+                className={buttonClasses({ size: 'sm', className: 'mv-no-select flex-1' })}
               >
                 {isEn ? 'Accept all' : 'Aceitar tudo'}
               </button>
               <button
                 type="button"
                 onClick={rejectNonEssential}
-                className={buttonClasses({ variant: 'outline', size: 'sm', className: 'flex-1' })}
+                className={buttonClasses({
+                  variant: 'outline',
+                  size: 'sm',
+                  className: 'mv-no-select flex-1',
+                })}
               >
                 {isEn ? 'Essential only' : 'Apenas essenciais'}
               </button>
               <button
                 type="button"
                 onClick={() => setShowDetails(true)}
-                className="eyebrow h-9 w-full text-center text-[11px] text-muted-foreground underline underline-offset-4 transition-colors duration-150 ease-editorial hover:text-foreground"
+                className={buttonClasses({
+                  variant: 'outline',
+                  size: 'sm',
+                  className: 'mv-no-select w-full',
+                })}
               >
                 {isEn ? 'Customize' : 'Personalizar'}
               </button>

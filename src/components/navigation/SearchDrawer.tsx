@@ -3,6 +3,7 @@
 import { ArrowUpRight, Search, X } from 'lucide-react'
 import Image from 'next/image'
 import Link from 'next/link'
+import { useRouter } from 'next/navigation'
 import { useEffect, useRef, useState } from 'react'
 import useSWR from 'swr'
 import { searchProductsAction } from '@/app/actions/search'
@@ -17,20 +18,11 @@ import {
 } from '@/components/ui/drawer'
 import { TransitionPanel } from '@/components/ui/transition-panel'
 import { formatMoney } from '@/lib/format'
-
-const POPULAR_SEARCHES = ['Serum', 'Lipstick', 'Hair mask', 'Night cream']
-
-const QUICK_LINKS = [
-  { label: 'Skincare', href: '/collection/skincare' },
-  { label: 'Hair', href: '/collection/hair' },
-  { label: 'Makeup', href: '/collection/makeup' },
-  { label: 'Lips', href: '/collection/lips' },
-  { label: 'New Arrivals', href: '/collection/new' },
-]
+import type { Locale } from '@/lib/i18n/config'
 
 const DEBOUNCE_MS = 150
 
-type SearchKey = readonly ['search', string]
+type SearchKey = readonly ['search', Locale, string]
 
 const panelVariants = {
   enter: { opacity: 0, y: 8 },
@@ -45,6 +37,7 @@ export function SearchDrawer({
   open: boolean
   onOpenChange: (open: boolean) => void
 }) {
+  const router = useRouter()
   const { locale, dict } = useLocale()
   const t = dict.search
   const [query, setQuery] = useState('')
@@ -74,8 +67,8 @@ export function SearchDrawer({
     isLoading,
     isValidating,
   } = useSWR(
-    open && debouncedQuery ? (['search', debouncedQuery] as const) : null,
-    ([, term]: SearchKey) => searchProductsAction(term),
+    open && debouncedQuery ? (['search', locale, debouncedQuery] as const) : null,
+    ([, , term]: SearchKey) => searchProductsAction(term),
     {
       keepPreviousData: true,
       revalidateOnFocus: false,
@@ -104,7 +97,7 @@ export function SearchDrawer({
           className="mx-auto mt-2.5 h-1 w-10 shrink-0 rounded-full bg-foreground/20 lg:hidden"
         />
         <div className="flex shrink-0 items-center gap-2.5 border-b border-black/[0.06] px-4 py-3 lg:px-6 lg:py-4">
-          <div className="mv-soft-inset flex min-w-0 flex-1 items-center gap-2.5 rounded-full px-4">
+          <div className="mv-soft-inset flex min-w-0 flex-1 items-center gap-2.5 rounded-full px-4 focus-within:ring-2 focus-within:ring-[#ffb300]">
             <Search
               aria-hidden="true"
               className="size-4 shrink-0 text-foreground/60"
@@ -113,7 +106,13 @@ export function SearchDrawer({
             <form
               role="search"
               className="flex min-w-0 flex-1 items-center"
-              onSubmit={(event) => event.preventDefault()}
+              onSubmit={(event) => {
+                event.preventDefault()
+                const q = query.trim()
+                if (!q) return
+                handleOpenChange(false)
+                router.push(`/search?q=${encodeURIComponent(q)}`)
+              }}
             >
               <DrawerTitle className="sr-only">{t.title}</DrawerTitle>
               <input
@@ -137,7 +136,7 @@ export function SearchDrawer({
                   setDebouncedQuery('')
                   inputRef.current?.focus()
                 }}
-                aria-label="Clear search"
+                aria-label={t.clearAria}
                 className="mv-soft-raised-sm mv-soft-press flex size-7 shrink-0 items-center justify-center rounded-full text-foreground"
               >
                 <X aria-hidden="true" className="size-3.5" strokeWidth={1.75} />
@@ -147,7 +146,7 @@ export function SearchDrawer({
           <DrawerCloseButton className="hidden lg:inline-flex" />
         </div>
         <DrawerDescription className="sr-only">
-          Search the Marvelle catalogue with instant product suggestions.
+          {t.description}
         </DrawerDescription>
 
         <div className="no-scrollbar min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 lg:px-6">

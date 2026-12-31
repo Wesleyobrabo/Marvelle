@@ -7,7 +7,7 @@ import { buttonClasses } from '@/components/ui/button'
 type Status = 'idle' | 'submitting' | 'error' | 'success'
 
 const inputClass =
-  'h-12 w-full border border-border bg-background px-4 text-sm text-foreground outline-none transition-colors duration-150 ease-editorial focus:border-foreground disabled:opacity-60'
+  'mv-soft-inset h-12 w-full rounded-[18px] border border-black/15 bg-[#ffffff] px-4 text-sm text-foreground transition-colors duration-150 ease-editorial focus:border-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#ffb300] disabled:opacity-60'
 
 export function ContactForm() {
   const { locale } = useLocale()
@@ -97,7 +97,7 @@ export function ContactForm() {
 
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="flex flex-col gap-1.5">
-          <label htmlFor="contact-name" className="eyebrow text-muted-foreground">
+          <label htmlFor="contact-name" className="eyebrow mv-no-select text-muted-foreground">
             {isEn ? 'Name' : 'Nome'}
           </label>
           <input
@@ -114,7 +114,7 @@ export function ContactForm() {
         </div>
 
         <div className="flex flex-col gap-1.5">
-          <label htmlFor="contact-email" className="eyebrow text-muted-foreground">
+          <label htmlFor="contact-email" className="eyebrow mv-no-select text-muted-foreground">
             {isEn ? 'Email' : 'E-mail'}
           </label>
           <input
@@ -132,7 +132,7 @@ export function ContactForm() {
       </div>
 
       <div className="flex flex-col gap-1.5">
-        <label htmlFor="contact-order" className="eyebrow text-muted-foreground">
+        <label htmlFor="contact-order" className="eyebrow mv-no-select text-muted-foreground">
           {isEn ? 'Order number (optional)' : 'Número de encomenda (opcional)'}
         </label>
         <input
@@ -148,7 +148,7 @@ export function ContactForm() {
       </div>
 
       <div className="flex flex-col gap-1.5">
-        <label htmlFor="contact-message" className="eyebrow text-muted-foreground">
+        <label htmlFor="contact-message" className="eyebrow mv-no-select text-muted-foreground">
           {isEn ? 'Message' : 'Mensagem'}
         </label>
         <textarea
@@ -159,7 +159,7 @@ export function ContactForm() {
           value={message}
           disabled={status === 'submitting'}
           onChange={(event) => setMessage(event.target.value)}
-          className="w-full border border-border bg-background p-4 text-sm text-foreground outline-none transition-colors duration-150 ease-editorial focus:border-foreground disabled:opacity-60"
+          className="mv-soft-inset w-full rounded-[18px] border border-black/15 bg-[#ffffff] p-4 text-sm text-foreground transition-colors duration-150 ease-editorial focus:border-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#ffb300] disabled:opacity-60"
         />
       </div>
 
@@ -167,7 +167,7 @@ export function ContactForm() {
         <button
           type="submit"
           disabled={status === 'submitting'}
-          className={buttonClasses({ className: 'w-full sm:w-auto sm:min-w-[200px]' })}
+          className={buttonClasses({ className: 'mv-no-select w-full sm:w-auto sm:min-w-[200px]' })}
         >
           {status === 'submitting'
             ? isEn

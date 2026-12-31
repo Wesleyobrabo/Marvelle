@@ -60,7 +60,7 @@ export function CartToast({
                 event.stopPropagation()
                 onViewBag()
               }}
-              className="shrink-0 rounded-full bg-background/15 px-3 py-1.5 text-[10px] font-medium uppercase tracking-[0.09em] text-background transition-all duration-150 hover:bg-background/25 active:scale-95"
+              className="mv-btn-3d-inverse mv-no-select shrink-0 rounded-full px-3 py-1.5 text-[10px] font-medium uppercase tracking-[0.09em]"
             >
               {isEn ? 'View bag' : 'Ver Saco'}
             </button>

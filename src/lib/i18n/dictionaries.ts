@@ -42,14 +42,23 @@ export const dictionaries = {
       clientAccount: 'Conta de Cliente',
       clientCare: 'Apoio ao Cliente',
       bag: 'Saco',
-      openBagAria: (count: number) =>
-        `Abrir saco, ${count} ${count === 1 ? 'artigo' : 'artigos'}`,
+      openBagAria: (count: number) => `Abrir saco, ${count} ${count === 1 ? 'artigo' : 'artigos'}`,
+      quickDockAria: 'Menu rápido Marvelle',
+      closeQuickDockAria: 'Fechar menu rápido',
+      defaultPerks: [
+        'Envio gratuito acima de 75 €',
+        'Duas amostras gratuitas em cada encomenda',
+        'Fórmulas produzidas em pequenos lotes no Porto',
+      ],
       mobileMenuDesc: 'Explore categorias e produtos Marvelle com uma mão.',
       emptyCategory: 'Os produtos desta categoria ficarão disponíveis em breve.',
+      editorialCampaignsAria: 'Campanhas editoriais',
+      featuredProductsAria: 'Produtos em destaque',
     },
     search: {
       title: 'Pesquisar',
       placeholder: 'Pesquisar produtos',
+      clearAria: 'Limpar pesquisa',
       description: 'Pesquise no catálogo Marvelle com sugestões instantâneas de produtos.',
       popularHeading: 'Pesquisas populares',
       popularTerms: ['Sérum', 'Batom', 'Máscara capilar', 'Creme de noite'],
@@ -63,8 +72,7 @@ export const dictionaries = {
       ],
       searching: 'A pesquisar…',
       resultsCount: (n: number) => `${n} ${n === 1 ? 'resultado' : 'resultados'}`,
-      noResults: (q: string) =>
-        `Sem resultados para “${q}”. Experimente uma destas sugestões:`,
+      noResults: (q: string) => `Sem resultados para “${q}”. Experimente uma destas sugestões:`,
     },
     cart: {
       bagTitle: (count: number) => `Saco (${count})`,
@@ -74,6 +82,15 @@ export const dictionaries = {
         'Reveja os artigos no seu saco, atualize quantidades e prossiga para o checkout.',
       genericError: 'Ocorreu um erro ao atualizar o seu saco. Por favor, tente novamente.',
       unableToAdd: 'Não foi possível adicionar este artigo. Por favor, tente novamente.',
+      invalidItem: 'Artigo inválido.',
+      productUnavailable: 'Este produto já não está disponível.',
+      variantSoldOut: 'Esta opção está esgotada.',
+      invalidQuantity: 'Quantidade inválida.',
+      bagExpired: 'O seu saco expirou. Por favor, adicione o artigo novamente.',
+      bagLimitReached: 'Limite de artigos no saco atingido.',
+      rateLimited: 'Demasiados pedidos. Aguarde um momento e tente novamente.',
+      addedToast: 'Adicionado ao saco',
+      addedToastWithLabel: (label: string) => `Adicionado: ${label}`,
       demoOrderLabel: 'Encomenda de demonstração',
       demoOrderHeading: 'Obrigado. O seu ritual está a caminho.',
       demoOrderCopy:
@@ -111,9 +128,7 @@ export const dictionaries = {
       addWithPrice: (price: string) => `Adicionar — ${price}`,
       fromPrice: 'Desde ',
       quickAddAria: (title: string, soldOut: boolean) =>
-        soldOut
-          ? `${title} está esgotado`
-          : `Adicionar rapidamente ${title} ao saco`,
+        soldOut ? `${title} está esgotado` : `Adicionar rapidamente ${title} ao saco`,
       freeShippingAbove: (threshold: string) => `Envio gratuito acima de ${threshold}`,
       details: 'Detalhes',
       shipping: 'Envio',
@@ -127,6 +142,11 @@ export const dictionaries = {
       home: 'Início',
       completeRitual: 'Complete o ritual',
       notFoundTitle: 'Produto não encontrado',
+      quantityLabel: 'Quantidade',
+      galleryAria: (title: string) => `Galeria de ${title}`,
+      gallerySlidesAria: 'Imagens do produto',
+      viewImageAria: (index: number) => `Ver imagem ${index}`,
+      imageAltFallback: (title: string, index: number) => `${title} — vista ${index}`,
     },
     collection: {
       eyebrow: 'Coleção',
@@ -258,6 +278,20 @@ export const dictionaries = {
       exploreCollection: 'Explorar a coleção',
       home: 'Início',
     },
+    error: {
+      eyebrow: 'Erro',
+      heading: 'Algo correu mal.',
+      copy: 'Ocorreu um erro inesperado ao carregar esta página. Tente novamente ou regresse à página inicial da Marvelle.',
+      retry: 'Tentar novamente',
+      home: 'Início',
+      clientCare: 'Apoio ao Cliente',
+      referenceLabel: 'Referência:',
+      globalEyebrow: 'Erro da aplicação',
+      globalHeading: 'Não foi possível carregar a loja.',
+      globalCopy:
+        'Ocorreu um erro inesperado na aplicação. Tente recarregar a página ou contacte o nosso apoio ao cliente em care@marvelle.com.',
+      reload: 'Recarregar página',
+    },
   },
   en: {
     meta: {
@@ -300,14 +334,23 @@ export const dictionaries = {
       clientAccount: 'Client Account',
       clientCare: 'Client Care',
       bag: 'Bag',
-      openBagAria: (count: number) =>
-        `Open bag, ${count} ${count === 1 ? 'item' : 'items'}`,
+      openBagAria: (count: number) => `Open bag, ${count} ${count === 1 ? 'item' : 'items'}`,
+      quickDockAria: 'Marvelle quick dock',
+      closeQuickDockAria: 'Close quick dock',
+      defaultPerks: [
+        'Complimentary shipping over €75',
+        'Two complimentary samples with every order',
+        'Small-batch formulations crafted in Porto',
+      ],
       mobileMenuDesc: 'Browse Marvelle categories and products with one hand.',
       emptyCategory: 'Products in this category will appear here shortly.',
+      editorialCampaignsAria: 'Editorial campaigns',
+      featuredProductsAria: 'Featured products',
     },
     search: {
       title: 'Search',
       placeholder: 'Search products',
+      clearAria: 'Clear search',
       description: 'Search the Marvelle catalogue with instant product suggestions.',
       popularHeading: 'Popular searches',
       popularTerms: ['Serum', 'Lipstick', 'Hair mask', 'Night cream'],
@@ -321,8 +364,7 @@ export const dictionaries = {
       ],
       searching: 'Searching…',
       resultsCount: (n: number) => `${n} ${n === 1 ? 'result' : 'results'}`,
-      noResults: (q: string) =>
-        `No results for “${q}”. Try one of these suggestions:`,
+      noResults: (q: string) => `No results for “${q}”. Try one of these suggestions:`,
     },
     cart: {
       bagTitle: (count: number) => `Bag (${count})`,
@@ -331,6 +373,15 @@ export const dictionaries = {
       description: 'Review items in your bag, update quantities, and proceed to checkout.',
       genericError: 'Something went wrong while updating your bag. Please try again.',
       unableToAdd: 'Unable to add this item. Please try again.',
+      invalidItem: 'Invalid item.',
+      productUnavailable: 'This product is no longer available.',
+      variantSoldOut: 'This option is currently sold out.',
+      invalidQuantity: 'Invalid quantity.',
+      bagExpired: 'Your bag has expired. Please add the item again.',
+      bagLimitReached: 'Bag item limit reached.',
+      rateLimited: 'Too many requests. Please wait a moment and try again.',
+      addedToast: 'Added to bag',
+      addedToastWithLabel: (label: string) => `Added: ${label}`,
       demoOrderLabel: 'Demo order',
       demoOrderHeading: 'Thank you. Your ritual is on the way.',
       demoOrderCopy:
@@ -382,6 +433,11 @@ export const dictionaries = {
       home: 'Home',
       completeRitual: 'Complete the ritual',
       notFoundTitle: 'Product not found',
+      quantityLabel: 'Quantity',
+      galleryAria: (title: string) => `${title} gallery`,
+      gallerySlidesAria: 'Product images',
+      viewImageAria: (index: number) => `View image ${index}`,
+      imageAltFallback: (title: string, index: number) => `${title} — view ${index}`,
     },
     collection: {
       eyebrow: 'Collection',
@@ -392,8 +448,7 @@ export const dictionaries = {
       productCount: (n: number) => `${n} ${n === 1 ? 'product' : 'products'}`,
       showingOf: (visible: number, total: number) => `Showing ${visible} of ${total}`,
       filterAndSort: 'Filter & Sort',
-      filterDrawerDesc:
-        'Filter products by category, shade and size, or change the display order.',
+      filterDrawerDesc: 'Filter products by category, shade and size, or change the display order.',
       sortBy: 'Sort by',
       sortPrefix: 'Sort:',
       sortLabels: {
@@ -512,6 +567,20 @@ export const dictionaries = {
       copy: 'Explore the collection to find your next ritual, or return to the Marvelle homepage.',
       exploreCollection: 'Explore the collection',
       home: 'Home',
+    },
+    error: {
+      eyebrow: 'Error',
+      heading: 'Something went wrong.',
+      copy: 'An unexpected error occurred while loading this page. Please try again or return to the Marvelle homepage.',
+      retry: 'Try again',
+      home: 'Home',
+      clientCare: 'Client Care',
+      referenceLabel: 'Reference:',
+      globalEyebrow: 'Application error',
+      globalHeading: 'Unable to load the store.',
+      globalCopy:
+        'An unexpected application error occurred. Please try reloading the page or contact our client care team at care@marvelle.com.',
+      reload: 'Reload page',
     },
   },
 } as const
