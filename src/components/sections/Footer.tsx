@@ -81,7 +81,7 @@ export function Footer({
               aria-label={dict.common.homeAria}
               className="inline-flex h-11 w-fit items-center text-[#ffffff]"
             >
-              <Wordmark className="h-[26px] invert" />
+              <Wordmark className="h-[26px]" />
             </Link>
             <p className="max-w-[32ch] text-sm leading-relaxed text-white/75">
               {dict.footer.tagline}

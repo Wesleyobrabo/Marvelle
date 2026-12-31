@@ -74,7 +74,7 @@ export function ProductCard({
               alt=""
               fill
               sizes="(min-width: 1024px) 25vw, 50vw"
-              className="object-cover opacity-0 transition-opacity duration-200 ease-editorial lg:group-hover:opacity-100"
+              className="hidden object-cover opacity-0 transition-opacity duration-200 ease-editorial lg:block lg:group-hover:opacity-100"
             />
           )}
         </Link>

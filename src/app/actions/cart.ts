@@ -224,8 +224,13 @@ export async function addToCartAction(input: {
     if (cartId) {
       try {
         cart = await cartLinesAdd(cartId, lines)
-      } catch {
-        // The stored cart has expired (or was completed) — start a fresh one.
+      } catch (addError) {
+        const msg = addError instanceof Error ? addError.message : ''
+        const isExpiredCart = /does not exist|not found|invalid.*cart|expired/i.test(msg)
+        if (!isExpiredCart) {
+          throw addError
+        }
+        // Only recreate when the stored cart itself expired or was completed.
         cart = await cartCreate(lines)
       }
     } else {

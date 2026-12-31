@@ -23,6 +23,7 @@ export default clerkMiddleware({
         'https://va.vercel-scripts.com',
       ],
       'font-src': ['self', 'data:'],
+      'media-src': ['self', 'https://cdn.sanity.io', 'https://cdn.shopify.com'],
       'object-src': ['none'],
       'base-uri': ['self'],
       'form-action': ['self', 'https://*.myshopify.com', 'https://*.shopify.com'],

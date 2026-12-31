@@ -1,4 +1,5 @@
 import { defineQuery } from 'next-sanity'
+import { cache } from 'react'
 import { DEFAULT_LOCALE, type Locale } from '@/lib/i18n/config'
 import { isSanityConfigured, sanityFetch, withSanityImageParams } from './client'
 import {
@@ -290,20 +291,22 @@ function adaptHomeSections(raw: RawHomePage): HomeSection[] {
 /* Reads (with automatic mock fallback)                                       */
 /* -------------------------------------------------------------------------- */
 
-export async function getSiteSettings(locale: Locale = DEFAULT_LOCALE): Promise<SiteSettings> {
-  const fallback = getMockSiteSettings(locale)
-  if (!isSanityConfigured()) {
-    return fallback
-  }
+export const getSiteSettings = cache(
+  async (locale: Locale = DEFAULT_LOCALE): Promise<SiteSettings> => {
+    const fallback = getMockSiteSettings(locale)
+    if (!isSanityConfigured()) {
+      return fallback
+    }
 
-  try {
-    const raw = await sanityFetch<RawSiteSettings | null>({ query: SITE_SETTINGS_QUERY })
-    return raw ? adaptSiteSettings(raw) : fallback
-  } catch (error) {
-    console.error('[sanity] getSiteSettings failed — falling back to mock content.', error)
-    return fallback
-  }
-}
+    try {
+      const raw = await sanityFetch<RawSiteSettings | null>({ query: SITE_SETTINGS_QUERY })
+      return raw ? adaptSiteSettings(raw) : fallback
+    } catch (error) {
+      console.error('[sanity] getSiteSettings failed — falling back to mock content.', error)
+      return fallback
+    }
+  },
+)
 
 export async function getHomeSections(locale: Locale = DEFAULT_LOCALE): Promise<HomeSection[]> {
   const fallback = getMockHomeSections(locale)

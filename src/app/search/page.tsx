@@ -18,6 +18,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return {
     title: dict.search.title,
     description: dict.search.description,
+    robots: { index: false, follow: false },
   }
 }
 

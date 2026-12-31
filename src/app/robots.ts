@@ -1,19 +1,17 @@
 import type { MetadataRoute } from 'next'
-
-const SITE_URL = (
-  process.env.NEXT_PUBLIC_SITE_URL || 'https://marvelle.pt'
-).replace(/\/$/, '')
+import { getSiteUrl } from '@/lib/site-url'
 
 export default function robots(): MetadataRoute.Robots {
+  const siteUrl = getSiteUrl()
   return {
     rules: [
       {
         userAgent: '*',
         allow: '/',
-        disallow: ['/account', '/sign-in', '/sign-up', '/api/'],
+        disallow: ['/account', '/cart', '/search', '/sign-in', '/sign-up', '/api/'],
       },
     ],
-    sitemap: `${SITE_URL}/sitemap.xml`,
-    host: SITE_URL,
+    sitemap: `${siteUrl}/sitemap.xml`,
+    host: siteUrl,
   }
 }

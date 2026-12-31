@@ -15,6 +15,7 @@ async function subscribeViaKlaviyo(email: string): Promise<boolean> {
 
   const response = await fetch('https://a.klaviyo.com/api/profile-subscription-bulk-create-jobs/', {
     method: 'POST',
+    signal: AbortSignal.timeout(8000),
     headers: {
       Authorization: `Klaviyo-API-Key ${apiKey}`,
       'Content-Type': 'application/json',
@@ -59,6 +60,7 @@ async function subscribeViaShopifyAdmin(email: string, locale: string): Promise<
   const apiVersion = process.env.SHOPIFY_API_VERSION ?? '2025-10'
   const response = await fetch(`https://${domain}/admin/api/${apiVersion}/graphql.json`, {
     method: 'POST',
+    signal: AbortSignal.timeout(8000),
     headers: {
       'Content-Type': 'application/json',
       'X-Shopify-Access-Token': adminToken,
@@ -89,6 +91,19 @@ async function subscribeViaShopifyAdmin(email: string, locale: string): Promise<
   if (!response.ok) {
     throw new Error(`Shopify Admin API responded with ${response.status}`)
   }
+
+  const json = (await response.json()) as {
+    errors?: { message?: string }[]
+    data?: { customerCreate?: { userErrors?: { message?: string }[] } }
+  }
+  if (json.errors?.length) {
+    throw new Error(json.errors[0]?.message || 'Shopify Admin GraphQL error')
+  }
+  const userErrors = json.data?.customerCreate?.userErrors ?? []
+  const alreadyExists = userErrors.some((e) => /already|taken/i.test(e.message ?? ''))
+  if (userErrors.length > 0 && !alreadyExists) {
+    throw new Error(userErrors[0]?.message || 'Shopify customerCreate error')
+  }
   return true
 }
 
@@ -101,6 +116,7 @@ async function notifyViaResend(email: string, locale: string): Promise<boolean> 
 
   const response = await fetch('https://api.resend.com/emails', {
     method: 'POST',
+    signal: AbortSignal.timeout(8000),
     headers: {
       Authorization: `Bearer ${apiKey}`,
       'Content-Type': 'application/json',
@@ -120,12 +136,23 @@ async function notifyViaResend(email: string, locale: string): Promise<boolean> 
 }
 
 export async function POST(request: Request) {
+  let raw: unknown
   try {
-    const body = (await request.json()) as NewsletterPayload
+    raw = await request.json()
+  } catch {
+    return NextResponse.json({ ok: false, error: 'invalid_json' }, { status: 400 })
+  }
+
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+    return NextResponse.json({ ok: false, error: 'invalid_json' }, { status: 400 })
+  }
+
+  try {
+    const body = raw as NewsletterPayload
 
     // Silently succeed on honeypot spam
     if (typeof body.website === 'string' && body.website.trim().length > 0) {
-      return NextResponse.json({ ok: true, provider: 'filtered' })
+      return NextResponse.json({ ok: true })
     }
 
     const email = typeof body.email === 'string' ? body.email.trim().toLowerCase() : ''
@@ -150,7 +177,7 @@ export async function POST(request: Request) {
       })
     }
 
-    return NextResponse.json({ ok: true, provider })
+    return NextResponse.json({ ok: true })
   } catch (error) {
     console.error('[newsletter] failed to process subscription:', error)
     return NextResponse.json({ ok: false, error: 'server_error' }, { status: 500 })

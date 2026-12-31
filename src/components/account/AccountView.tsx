@@ -13,7 +13,7 @@ import {
 } from 'lucide-react'
 import Image from 'next/image'
 import Link from 'next/link'
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useCart } from '@/components/cart/CartProvider'
 import { LanguageSwitcher } from '@/components/i18n/LanguageSwitcher'
 import { useLocale } from '@/components/i18n/LocaleProvider'
@@ -82,6 +82,7 @@ export function AccountView({ products = [] }: { products?: Product[] }) {
   const [savingMeta, setSavingMeta] = useState(false)
   const [savedFeedback, setSavedFeedback] = useState<string | null>(null)
   const [addingRitual, setAddingRitual] = useState(false)
+  const mergedGuestRef = useRef(false)
 
   const metadata = (user?.unsafeMetadata ?? {}) as MarvelleMetadata
   const skinType: SkinTypeId = metadata.skinType ?? 'combination'
@@ -89,6 +90,30 @@ export function AccountView({ products = [] }: { products?: Product[] }) {
   const wishlistHandles: string[] = Array.isArray(metadata.wishlist)
     ? metadata.wishlist
     : DEFAULT_WISHLIST
+
+  // Merge guest localStorage wishlist into Clerk account once after sign-in
+  useEffect(() => {
+    if (!user || mergedGuestRef.current || typeof window === 'undefined') return
+    mergedGuestRef.current = true
+    try {
+      const raw = window.localStorage.getItem('marvelle_wishlist')
+      const guestItems: string[] = raw ? JSON.parse(raw) : []
+      if (!Array.isArray(guestItems) || guestItems.length === 0) return
+      const currentMeta = (user.unsafeMetadata ?? {}) as MarvelleMetadata
+      const existing = Array.isArray(currentMeta.wishlist)
+        ? currentMeta.wishlist
+        : DEFAULT_WISHLIST
+      const merged = Array.from(new Set([...guestItems, ...existing]))
+      window.localStorage.removeItem('marvelle_wishlist')
+      if (merged.length !== existing.length) {
+        void user.update({
+          unsafeMetadata: { ...currentMeta, wishlist: merged },
+        })
+      }
+    } catch {
+      // Ignore malformed guest storage
+    }
+  }, [user])
 
   const productMap = useMemo(() => {
     const map = new Map<string, Product>()
@@ -116,15 +141,18 @@ export function AccountView({ products = [] }: { products?: Product[] }) {
     if (!user) return
     setSavingMeta(true)
     try {
+      const latestMeta = (user.unsafeMetadata ?? {}) as MarvelleMetadata
       await user.update({
         unsafeMetadata: {
-          ...metadata,
+          ...latestMeta,
           ...patch,
         },
       })
       setSavedFeedback(feedback)
       notifyDock({ kind: 'check', message: feedback })
       window.setTimeout(() => setSavedFeedback(null), 2200)
+    } catch (error) {
+      console.error('[account] failed to update metadata:', error)
     } finally {
       setSavingMeta(false)
     }
@@ -187,7 +215,10 @@ export function AccountView({ products = [] }: { products?: Product[] }) {
   const subtotalAmount = Number(cart?.cost.subtotalAmount.amount ?? 0)
   const currencyCode = cart?.cost.subtotalAmount.currencyCode ?? 'EUR'
   const remainingForFreeShipping = Math.max(0, freeShippingThreshold - subtotalAmount)
-  const shippingProgress = Math.min(100, Math.round((subtotalAmount / freeShippingThreshold) * 100))
+  const shippingProgress =
+    freeShippingThreshold > 0
+      ? Math.min(100, Math.round((subtotalAmount / freeShippingThreshold) * 100))
+      : 100
 
   const skinLabel =
     SKIN_OPTIONS.find((item) => item.id === skinType)?.[isEn ? 'en' : 'pt'] ?? ''
@@ -249,12 +280,14 @@ export function AccountView({ products = [] }: { products?: Product[] }) {
                 {isEn ? 'Private Atelier · Member' : 'Atelier Privado · Membro'}
               </span>
 
-              <div className="flex size-11 shrink-0 items-center justify-center overflow-hidden rounded-full border-[1.5px] border-[#ffb300] bg-[#141414] text-sm font-semibold text-[#ffffff] shadow-[0_4px_12px_rgba(0,0,0,0.6)]">
+              <div className="relative flex size-11 shrink-0 items-center justify-center overflow-hidden rounded-full border-[1.5px] border-[#ffb300] bg-[#141414] text-sm font-semibold text-[#ffffff] shadow-[0_4px_12px_rgba(0,0,0,0.6)]">
                 {user?.imageUrl ? (
-                  <img
+                  <Image
                     src={user.imageUrl}
                     alt={displayName}
-                    className="size-full object-cover"
+                    fill
+                    sizes="44px"
+                    className="object-cover"
                   />
                 ) : (
                   initial

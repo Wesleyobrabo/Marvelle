@@ -12,6 +12,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return {
     title: dict.account.metaTitle,
     description: dict.account.metaDescription,
+    robots: { index: false, follow: false },
   }
 }
 

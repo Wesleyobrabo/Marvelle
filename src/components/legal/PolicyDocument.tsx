@@ -1,5 +1,6 @@
 import { Plus } from 'lucide-react'
 import Link from 'next/link'
+import { DEFAULT_LOCALE, type Locale } from '@/lib/i18n/config'
 import type { PolicyBlock, PolicyDocument as PolicyDocumentData, PolicySection } from '@/lib/legal/policies'
 
 const EMAIL_PATTERN = /([\w.+-]+@[\w-]+(?:\.[\w-]+)+)/g
@@ -84,15 +85,23 @@ function PolicyBlockView({ block }: { block: PolicyBlock }) {
 export function PolicyDocument({
   document,
   companions,
+  locale = DEFAULT_LOCALE,
 }: {
   document: PolicyDocumentData
   companions: { label: string; href: string }[]
+  locale?: Locale
 }) {
+  const isEn = locale === 'en'
+  const lastUpdatedLabel = isEn ? 'Last updated' : 'Última atualização'
+  const onThisPageLabel = isEn ? 'On this page' : 'Nesta página'
+  const clientCareLabel = isEn ? 'Client Care' : 'Apoio ao Cliente'
+  const seeAlsoLabel = isEn ? 'See also' : 'Ver também'
+
   return (
     <article className="mx-auto w-full max-w-[1200px] px-4 pb-20 pt-8 sm:px-6 lg:px-10 lg:pt-14">
       <header className="flex flex-col gap-4 border-b border-border pb-10">
         <p className="eyebrow flex items-center gap-2 text-foreground">
-          <span aria-hidden="true" className="size-1.5 bg-foreground" />
+          <span aria-hidden="true" className="size-1.5 rounded-full bg-[#ffb300]" />
           {document.eyebrow}
         </p>
         <h1 className="max-w-[16ch] text-balance text-4xl font-medium tracking-tight lg:text-5xl">
@@ -102,7 +111,7 @@ export function PolicyDocument({
           {document.summary}
         </p>
         <p className="text-xs uppercase tracking-[0.08em] text-foreground/60">
-          Last updated {document.updated}
+          {lastUpdatedLabel} {document.updated}
         </p>
       </header>
 
@@ -111,23 +120,23 @@ export function PolicyDocument({
           {/* Mobile: collapsible contents */}
           <details className="group border-b border-border lg:hidden">
             <summary className="eyebrow flex min-h-[56px] cursor-pointer list-none items-center justify-between gap-4 text-foreground [&::-webkit-details-marker]:hidden">
-              On this page
+              {onThisPageLabel}
               <Plus
                 aria-hidden="true"
                 className="size-4 shrink-0 transition-transform duration-200 ease-editorial group-open:rotate-45"
                 strokeWidth={1.25}
               />
             </summary>
-            <nav aria-label="On this page" className="pb-3">
+            <nav aria-label={onThisPageLabel} className="pb-3">
               <ContentsList sections={document.sections} />
             </nav>
           </details>
 
           {/* Desktop: sticky contents */}
-          <nav aria-label="On this page" className="hidden lg:sticky lg:top-24 lg:block lg:pt-10">
+          <nav aria-label={onThisPageLabel} className="hidden lg:sticky lg:top-24 lg:block lg:pt-10">
             <p className="eyebrow flex items-center gap-2 text-foreground/60">
-              <span aria-hidden="true" className="size-1.5 bg-foreground/60" />
-              On this page
+              <span aria-hidden="true" className="size-1.5 rounded-full bg-[#ffb300]" />
+              {onThisPageLabel}
             </p>
             <div className="mt-3">
               <ContentsList sections={document.sections} />
@@ -159,11 +168,11 @@ export function PolicyDocument({
 
           <section
             aria-labelledby="policy-contact-heading"
-            className="mt-10 flex flex-col gap-5 bg-foreground p-6 text-background lg:mt-12 lg:p-10"
+            className="mt-10 flex flex-col gap-5 rounded-[24px] bg-[#000000] p-6 text-[#ffffff] lg:mt-12 lg:p-10"
           >
-            <p className="eyebrow flex items-center gap-2 text-background/70">
-              <span aria-hidden="true" className="size-1.5 bg-background/70" />
-              Client Care
+            <p className="eyebrow flex items-center gap-2 text-[#ffb300]">
+              <span aria-hidden="true" className="size-1.5 rounded-full bg-[#ffb300]" />
+              {clientCareLabel}
             </p>
             <h2
               id="policy-contact-heading"
@@ -189,7 +198,7 @@ export function PolicyDocument({
           </section>
 
           <div className="flex flex-col gap-1 py-6 sm:flex-row sm:items-center sm:justify-between">
-            <p className="eyebrow text-foreground/60">See also</p>
+            <p className="eyebrow text-foreground/60">{seeAlsoLabel}</p>
             <div className="flex flex-col items-start sm:flex-row sm:items-center sm:gap-6">
               {companions.map((companion) => (
                 <Link
@@ -204,7 +213,7 @@ export function PolicyDocument({
                 href="/client-care"
                 className="inline-flex min-h-11 items-center text-sm font-medium text-foreground underline underline-offset-4 transition-colors duration-150 ease-editorial hover:text-foreground/60"
               >
-                Client Care
+                {clientCareLabel}
               </Link>
             </div>
           </div>

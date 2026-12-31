@@ -87,18 +87,27 @@ export function filterProducts(products: Product[], filters: FilterState): Produ
       return false
     }
 
-    const matchesOption = (selected: string[], pattern: RegExp) =>
-      selected.length === 0 ||
-      product.variants.some((variant) =>
-        variant.selectedOptions.some(
-          (option) => pattern.test(option.name) && selected.includes(option.value),
-        ),
-      )
+    if (filters.colors.length === 0 && filters.sizes.length === 0) {
+      return true
+    }
 
-    return (
-      matchesOption(filters.colors, COLOR_OPTION_PATTERN) &&
-      matchesOption(filters.sizes, SIZE_OPTION_PATTERN)
-    )
+    // Match color & size on the same available variant so customers never hit dead combinations
+    return product.variants.some((variant) => {
+      if (!variant.availableForSale) return false
+      const colorOk =
+        filters.colors.length === 0 ||
+        variant.selectedOptions.some(
+          (option) =>
+            COLOR_OPTION_PATTERN.test(option.name) && filters.colors.includes(option.value),
+        )
+      const sizeOk =
+        filters.sizes.length === 0 ||
+        variant.selectedOptions.some(
+          (option) =>
+            SIZE_OPTION_PATTERN.test(option.name) && filters.sizes.includes(option.value),
+        )
+      return colorOk && sizeOk
+    })
   })
 }
 

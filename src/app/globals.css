@@ -87,7 +87,7 @@
   }
 
   :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
-    outline: 1px solid var(--foreground);
+    outline: 2px solid #ffb300;
     outline-offset: 3px;
   }
 

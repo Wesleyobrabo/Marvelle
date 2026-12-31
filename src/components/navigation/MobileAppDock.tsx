@@ -9,6 +9,7 @@ import {
   User,
   X,
 } from 'lucide-react'
+import Image from 'next/image'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useEffect, useRef, useState, type TouchEvent } from 'react'
@@ -258,10 +259,12 @@ export function MobileAppDock({
                         className="mv-soft-raised mv-soft-press block w-[224px] shrink-0 snap-start rounded-[24px] p-2"
                       >
                         <div className="relative h-[164px] w-full overflow-hidden rounded-[17px] bg-surface">
-                          <img
+                          <Image
                             src={campaign.imageUrl}
                             alt={campaign.alt}
-                            className="size-full object-cover"
+                            fill
+                            sizes="224px"
+                            className="object-cover"
                           />
                           <div
                             aria-hidden="true"
@@ -390,9 +393,11 @@ export function MobileAppDock({
                 <span className="flex min-w-0 items-center gap-2.5">
                   <span className="flex size-8 shrink-0 items-center justify-center overflow-hidden rounded-full bg-background/12">
                     {isSignedIn && user?.imageUrl ? (
-                      <img
+                      <Image
                         src={user.imageUrl}
                         alt=""
+                        width={32}
+                        height={32}
                         className="size-8 rounded-full object-cover"
                       />
                     ) : (

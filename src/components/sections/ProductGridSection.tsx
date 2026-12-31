@@ -11,7 +11,10 @@ export async function ProductGridSection({
   section: ProductGridSectionData
 }) {
   const locale = await getLocale()
-  const collection = await getCollectionByHandle(section.collectionHandle, { locale })
+  const collection = await getCollectionByHandle(section.collectionHandle, {
+    first: section.limit,
+    locale,
+  })
   if (!collection || collection.products.length === 0) return null
 
   const products = collection.products.slice(0, section.limit)
@@ -55,7 +58,7 @@ export async function ProductGridSection({
         )}
       </div>
 
-      <ProductGrid products={products} priorityCount={2} />
+      <ProductGrid products={products} priorityCount={0} />
       </div>
     </section>
   )

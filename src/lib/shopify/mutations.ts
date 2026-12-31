@@ -92,7 +92,7 @@ fragment CartFields on Cart {
 const CART_FRAGMENTS = [MONEY_FRAGMENT, IMAGE_FRAGMENT, CART_FRAGMENT].join('\n')
 
 export const CART_QUERY = `
-query Cart($cartId: ID!) {
+query Cart($cartId: ID!) @inContext(country: PT) {
   cart(id: $cartId) {
     ...CartFields
   }
@@ -101,7 +101,7 @@ ${CART_FRAGMENTS}
 `
 
 export const CART_CREATE_MUTATION = `
-mutation CartCreate($lines: [CartLineInput!]) {
+mutation CartCreate($lines: [CartLineInput!]) @inContext(country: PT) {
   cartCreate(input: { lines: $lines }) {
     cart {
       ...CartFields
@@ -116,7 +116,7 @@ ${CART_FRAGMENTS}
 `
 
 export const CART_LINES_ADD_MUTATION = `
-mutation CartLinesAdd($cartId: ID!, $lines: [CartLineInput!]!) {
+mutation CartLinesAdd($cartId: ID!, $lines: [CartLineInput!]!) @inContext(country: PT) {
   cartLinesAdd(cartId: $cartId, lines: $lines) {
     cart {
       ...CartFields
@@ -131,7 +131,7 @@ ${CART_FRAGMENTS}
 `
 
 export const CART_LINES_UPDATE_MUTATION = `
-mutation CartLinesUpdate($cartId: ID!, $lines: [CartLineUpdateInput!]!) {
+mutation CartLinesUpdate($cartId: ID!, $lines: [CartLineUpdateInput!]!) @inContext(country: PT) {
   cartLinesUpdate(cartId: $cartId, lines: $lines) {
     cart {
       ...CartFields
@@ -146,7 +146,7 @@ ${CART_FRAGMENTS}
 `
 
 export const CART_LINES_REMOVE_MUTATION = `
-mutation CartLinesRemove($cartId: ID!, $lineIds: [ID!]!) {
+mutation CartLinesRemove($cartId: ID!, $lineIds: [ID!]!) @inContext(country: PT) {
   cartLinesRemove(cartId: $cartId, lineIds: $lineIds) {
     cart {
       ...CartFields

@@ -1,10 +1,22 @@
 'use client'
 
+import { MotionConfig } from 'motion/react'
+import dynamic from 'next/dynamic'
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react'
 import type { EditorialBanner, MobileMenuItem } from '@/lib/sanity/types'
-import { MobileAppDock } from './MobileAppDock'
-import { MobileThumbDrawer } from './MobileThumbDrawer'
-import { SearchDrawer } from './SearchDrawer'
+
+const SearchDrawer = dynamic(
+  () => import('./SearchDrawer').then((mod) => mod.SearchDrawer),
+  { ssr: false },
+)
+const MobileThumbDrawer = dynamic(
+  () => import('./MobileThumbDrawer').then((mod) => mod.MobileThumbDrawer),
+  { ssr: false },
+)
+const MobileAppDock = dynamic(
+  () => import('./MobileAppDock').then((mod) => mod.MobileAppDock),
+  { ssr: false },
+)
 
 type OverlayContextValue = {
   openSearch: () => void
@@ -39,22 +51,28 @@ export function OverlayProvider({
   const [searchOpen, setSearchOpen] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
   const [dockOpen, setDockOpen] = useState(false)
+  const [searchMounted, setSearchMounted] = useState(false)
+  const [menuMounted, setMenuMounted] = useState(false)
+  const [dockMounted, setDockMounted] = useState(false)
 
   const openSearch = useCallback(() => {
     setMenuOpen(false)
     setDockOpen(false)
+    setSearchMounted(true)
     setSearchOpen(true)
   }, [])
 
   const openMenu = useCallback(() => {
     setSearchOpen(false)
     setDockOpen(false)
+    setMenuMounted(true)
     setMenuOpen(true)
   }, [])
 
   const openDock = useCallback(() => {
     setSearchOpen(false)
     setMenuOpen(false)
+    setDockMounted(true)
     setDockOpen(true)
   }, [])
 
@@ -65,6 +83,7 @@ export function OverlayProvider({
   const toggleDock = useCallback(() => {
     setSearchOpen(false)
     setMenuOpen(false)
+    setDockMounted(true)
     setDockOpen((current) => !current)
   }, [])
 
@@ -81,17 +100,25 @@ export function OverlayProvider({
   )
 
   return (
-    <OverlayContext.Provider value={value}>
-      {children}
-      <SearchDrawer open={searchOpen} onOpenChange={setSearchOpen} />
-      <MobileThumbDrawer open={menuOpen} onOpenChange={setMenuOpen} items={mobileMenu} />
-      <MobileAppDock
-        open={dockOpen}
-        onOpenChange={setDockOpen}
-        announcementMessages={announcementMessages}
-        campaigns={campaigns}
-        onOpenMenu={openMenu}
-      />
-    </OverlayContext.Provider>
+    <MotionConfig reducedMotion="user">
+      <OverlayContext.Provider value={value}>
+        {children}
+        {searchMounted && (
+          <SearchDrawer open={searchOpen} onOpenChange={setSearchOpen} />
+        )}
+        {menuMounted && (
+          <MobileThumbDrawer open={menuOpen} onOpenChange={setMenuOpen} items={mobileMenu} />
+        )}
+        {dockMounted && (
+          <MobileAppDock
+            open={dockOpen}
+            onOpenChange={setDockOpen}
+            announcementMessages={announcementMessages}
+            campaigns={campaigns}
+            onOpenMenu={openMenu}
+          />
+        )}
+      </OverlayContext.Provider>
+    </MotionConfig>
   )
 }

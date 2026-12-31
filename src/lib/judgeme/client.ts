@@ -21,17 +21,15 @@ function getConfig() {
   const apiToken = process.env.JUDGEME_API_TOKEN?.trim()
   const shopDomain = (
     process.env.JUDGEME_SHOP_DOMAIN || process.env.SHOPIFY_STORE_DOMAIN
-  )?.trim()
+  )
+    ?.trim()
+    .replace(/^https?:\/\//i, '')
+    .replace(/\/+$/, '')
   return { apiToken, shopDomain }
 }
 
-export function isJudgeMeConfigured(): boolean {
-  const { apiToken, shopDomain } = getConfig()
-  return Boolean(apiToken && shopDomain)
-}
-
 export function extractShopifyNumericId(gid: string): string | null {
-  const match = gid.match(/(\d+)$/)
+  const match = gid.match(/^gid:\/\/shopify\/Product\/(\d+)$/)
   return match ? match[1] : null
 }
 
@@ -65,6 +63,7 @@ async function resolveJudgeMeProductId({
   try {
     const res = await fetch(`${JUDGEME_API_BASE}/products/-1?${params.toString()}`, {
       next: { revalidate: 300 },
+      signal: AbortSignal.timeout(8000),
     })
     if (!res.ok) return null
     const data = (await res.json()) as { product?: { id?: number } }
@@ -118,6 +117,7 @@ export async function getProductReviews({
 
     const res = await fetch(`${JUDGEME_API_BASE}/reviews?${params.toString()}`, {
       next: { revalidate: 60 },
+      signal: AbortSignal.timeout(8000),
     })
 
     if (!res.ok) return emptySummary()
@@ -189,6 +189,7 @@ export async function submitProductReview(input: {
   try {
     const res = await fetch(`${JUDGEME_API_BASE}/reviews`, {
       method: 'POST',
+      signal: AbortSignal.timeout(8000),
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         shop_domain: shopDomain,

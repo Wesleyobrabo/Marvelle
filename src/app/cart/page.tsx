@@ -12,6 +12,7 @@ export async function generateMetadata(): Promise<Metadata> {
     description: isEn
       ? 'Review the items in your Marvelle bag and proceed to checkout.'
       : 'Reveja os artigos no seu saco Marvelle e avance para o checkout.',
+    robots: { index: false, follow: false },
   }
 }
 

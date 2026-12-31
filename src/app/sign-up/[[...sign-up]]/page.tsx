@@ -11,6 +11,7 @@ export async function generateMetadata(): Promise<Metadata> {
     description: isEn
       ? 'Create your Marvelle client account.'
       : 'Crie a sua conta de cliente Marvelle.',
+    robots: { index: false, follow: false },
   }
 }
 

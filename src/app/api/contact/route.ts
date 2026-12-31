@@ -12,11 +12,22 @@ type ContactPayload = {
 }
 
 export async function POST(request: Request) {
+  let raw: unknown
   try {
-    const body = (await request.json()) as ContactPayload
+    raw = await request.json()
+  } catch {
+    return NextResponse.json({ ok: false, error: 'invalid_json' }, { status: 400 })
+  }
+
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+    return NextResponse.json({ ok: false, error: 'invalid_json' }, { status: 400 })
+  }
+
+  try {
+    const body = raw as ContactPayload
 
     if (typeof body.website === 'string' && body.website.trim().length > 0) {
-      return NextResponse.json({ ok: true, provider: 'filtered' })
+      return NextResponse.json({ ok: true })
     }
 
     const name = typeof body.name === 'string' ? body.name.trim() : ''
@@ -44,6 +55,7 @@ export async function POST(request: Request) {
 
       const response = await fetch('https://api.resend.com/emails', {
         method: 'POST',
+        signal: AbortSignal.timeout(8000),
         headers: {
           Authorization: `Bearer ${resendKey}`,
           'Content-Type': 'application/json',
@@ -81,7 +93,7 @@ export async function POST(request: Request) {
       })
     }
 
-    return NextResponse.json({ ok: true, provider })
+    return NextResponse.json({ ok: true })
   } catch (error) {
     console.error('[contact] failed to process message:', error)
     return NextResponse.json({ ok: false, error: 'server_error' }, { status: 500 })

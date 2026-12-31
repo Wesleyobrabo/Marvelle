@@ -1,19 +1,39 @@
 import type { Metadata } from 'next'
 import { PolicyDocument } from '@/components/legal/PolicyDocument'
+import { getDictionary } from '@/lib/i18n/dictionaries'
+import { getLocale } from '@/lib/i18n/server'
 import { privacyPolicy } from '@/lib/legal/policies'
 
-export const metadata: Metadata = {
-  title: 'Privacy Policy',
-  description: privacyPolicy.summary,
+export async function generateMetadata(): Promise<Metadata> {
+  const locale = await getLocale()
+  const dict = getDictionary(locale)
+  return {
+    title: dict.legal.privacyPolicy,
+    description:
+      locale === 'en'
+        ? privacyPolicy.summary
+        : 'Como a Marvelle recolhe, utiliza e protege os seus dados pessoais em conformidade com o RGPD.',
+  }
 }
 
-export default function PrivacyPolicyPage() {
+export default async function PrivacyPolicyPage() {
+  const locale = await getLocale()
+  const dict = getDictionary(locale)
+  const isEn = locale === 'en'
   return (
     <PolicyDocument
-      document={privacyPolicy}
+      locale={locale}
+      document={{
+        ...privacyPolicy,
+        eyebrow: isEn ? 'Legal' : 'Legal · RGPD',
+        title: dict.legal.privacyPolicy,
+        summary: isEn
+          ? privacyPolicy.summary
+          : 'Como a Marvelle recolhe, utiliza e protege os seus dados pessoais em conformidade com o RGPD.',
+      }}
       companions={[
-        { label: 'Refund Policy', href: '/legal/refund-policy' },
-        { label: 'Terms of Service', href: '/legal/terms-of-service' },
+        { label: dict.legal.refundPolicy, href: '/legal/refund-policy' },
+        { label: dict.legal.termsOfService, href: '/legal/terms-of-service' },
       ]}
     />
   )

@@ -1,3 +1,4 @@
+import { cache } from 'react'
 import { DEFAULT_LOCALE, toShopifyLanguage, type Locale } from '@/lib/i18n/config'
 import { localizeCollection, localizeProduct } from '@/lib/i18n/catalog-pt'
 import { getDictionary } from '@/lib/i18n/dictionaries'
@@ -180,88 +181,92 @@ export async function getProducts(
   }
 }
 
+const getCollectionByHandleCached = cache(
+  async (handle: string, first: number, locale: Locale): Promise<Collection | null> => {
+    const dict = getDictionary(locale)
+
+    if (!isShopifyConfigured()) {
+      const mockCollection = getMockCollectionByHandle(handle)
+      return mockCollection ? localizeCollection(mockCollection, locale) : null
+    }
+
+    try {
+      const data = await shopifyFetch<{ collection: RawCollection | null }>({
+        query: COLLECTION_QUERY,
+        variables: { handle, first, language: toShopifyLanguage(locale) },
+        tags: ['collections', 'products'],
+      })
+
+      if (data.collection) {
+        return localizeCollection(
+          {
+            id: data.collection.id,
+            handle: data.collection.handle,
+            title: data.collection.title,
+            description: data.collection.description,
+            products: data.collection.products.nodes.map(normalizeProduct),
+          },
+          locale,
+        )
+      }
+
+      // "Shop All" can map to the full product feed when no such collection exists.
+      if (handle === 'all') {
+        const products = await getProducts({ first, locale })
+        return {
+          id: 'gid://shopify/Collection/all',
+          handle: 'all',
+          title: dict.collection.allTitle,
+          description: dict.collection.allDescription,
+          products,
+        }
+      }
+
+      return null
+    } catch (error) {
+      console.error(
+        `[shopify] getCollectionByHandle("${handle}") failed — falling back to the mock catalog.`,
+        error,
+      )
+      const mockCollection = getMockCollectionByHandle(handle)
+      return mockCollection ? localizeCollection(mockCollection, locale) : null
+    }
+  },
+)
+
 export async function getCollectionByHandle(
   handle: string,
   options: { first?: number; locale?: Locale } = {},
 ): Promise<Collection | null> {
   const locale = options.locale ?? DEFAULT_LOCALE
-  const dict = getDictionary(locale)
-
-  if (!isShopifyConfigured()) {
-    const mockCollection = getMockCollectionByHandle(handle)
-    return mockCollection ? localizeCollection(mockCollection, locale) : null
-  }
-
   const first = options.first ?? 100
+  return getCollectionByHandleCached(handle, first, locale)
+}
 
-  try {
-    const data = await shopifyFetch<{ collection: RawCollection | null }>({
-      query: COLLECTION_QUERY,
-      variables: { handle, first, language: toShopifyLanguage(locale) },
-      tags: ['collections', 'products'],
-    })
+export const getProductByHandle = cache(
+  async (handle: string, locale: Locale = DEFAULT_LOCALE): Promise<Product | null> => {
+    if (!isShopifyConfigured()) {
+      const mockProduct = getMockProductByHandle(handle)
+      return mockProduct ? localizeProduct(mockProduct, locale) : null
+    }
 
-    if (data.collection) {
-      return localizeCollection(
-        {
-          id: data.collection.id,
-          handle: data.collection.handle,
-          title: data.collection.title,
-          description: data.collection.description,
-          products: data.collection.products.nodes.map(normalizeProduct),
-        },
-        locale,
+    try {
+      const data = await shopifyFetch<{ product: RawProduct | null }>({
+        query: PRODUCT_QUERY,
+        variables: { handle, language: toShopifyLanguage(locale) },
+        tags: ['products'],
+      })
+      return data.product ? localizeProduct(normalizeProduct(data.product), locale) : null
+    } catch (error) {
+      console.error(
+        `[shopify] getProductByHandle("${handle}") failed — falling back to the mock catalog.`,
+        error,
       )
+      const mockProduct = getMockProductByHandle(handle)
+      return mockProduct ? localizeProduct(mockProduct, locale) : null
     }
-
-    // "Shop All" can map to the full product feed when no such collection exists.
-    if (handle === 'all') {
-      const products = await getProducts({ first, locale })
-      return {
-        id: 'gid://shopify/Collection/all',
-        handle: 'all',
-        title: dict.collection.allTitle,
-        description: dict.collection.allDescription,
-        products,
-      }
-    }
-
-    return null
-  } catch (error) {
-    console.error(
-      `[shopify] getCollectionByHandle("${handle}") failed — falling back to the mock catalog.`,
-      error,
-    )
-    const mockCollection = getMockCollectionByHandle(handle)
-    return mockCollection ? localizeCollection(mockCollection, locale) : null
-  }
-}
-
-export async function getProductByHandle(
-  handle: string,
-  locale: Locale = DEFAULT_LOCALE,
-): Promise<Product | null> {
-  if (!isShopifyConfigured()) {
-    const mockProduct = getMockProductByHandle(handle)
-    return mockProduct ? localizeProduct(mockProduct, locale) : null
-  }
-
-  try {
-    const data = await shopifyFetch<{ product: RawProduct | null }>({
-      query: PRODUCT_QUERY,
-      variables: { handle, language: toShopifyLanguage(locale) },
-      tags: ['products'],
-    })
-    return data.product ? localizeProduct(normalizeProduct(data.product), locale) : null
-  } catch (error) {
-    console.error(
-      `[shopify] getProductByHandle("${handle}") failed — falling back to the mock catalog.`,
-      error,
-    )
-    const mockProduct = getMockProductByHandle(handle)
-    return mockProduct ? localizeProduct(mockProduct, locale) : null
-  }
-}
+  },
+)
 
 export async function searchProducts(
   query: string,

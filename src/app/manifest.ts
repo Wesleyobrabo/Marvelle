@@ -5,7 +5,7 @@ export default function manifest(): MetadataRoute.Manifest {
     name: 'Marvelle',
     short_name: 'Marvelle',
     description:
-      'Marvelle is a minimal luxury beauty house for skincare, hair and lips. Barrier-first formulas, velvet lipsticks and bare-skin makeup, made in small batches in Porto.',
+      'Marvelle — casa de beleza minimalista de luxo para rosto, cabelo e lábios. Fórmulas essenciais produzidas em pequenos lotes no Porto.',
     start_url: '/',
     display: 'standalone',
     background_color: '#ffffff',

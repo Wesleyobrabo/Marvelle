@@ -2,13 +2,16 @@ import { ChevronRight } from 'lucide-react'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
+import { Suspense } from 'react'
 import { ProductGallery } from '@/components/product/ProductGallery'
 import { ProductGrid } from '@/components/product/ProductGrid'
 import { ProductPurchasePanel } from '@/components/product/ProductPurchasePanel'
-import { ProductReviews } from '@/components/product/ProductReviews'
+import {
+  ProductReviewsSection,
+  ProductReviewsSkeleton,
+} from '@/components/product/ProductReviewsSection'
 import { getDictionary } from '@/lib/i18n/dictionaries'
 import { getLocale } from '@/lib/i18n/server'
-import { getProductReviews } from '@/lib/judgeme/client'
 import { getSiteSettings } from '@/lib/sanity/queries'
 import { getSiteUrl } from '@/lib/site-url'
 import {
@@ -88,10 +91,9 @@ export default async function ProductPage({ params }: ProductPageProps) {
 
   if (!product) notFound()
 
-  const [settings, catalog, reviewsSummary] = await Promise.all([
+  const [settings, catalog] = await Promise.all([
     getSiteSettings(locale),
     getProducts({ first: 12, locale }),
-    getProductReviews({ productId: product.id, handle: product.handle }),
   ])
 
   const others = catalog.filter((entry) => entry.handle !== product.handle)
@@ -101,23 +103,17 @@ export default async function ProductPage({ params }: ProductPageProps) {
   ].slice(0, 4)
 
   const categoryHref = collectionHrefForType(product.productType)
+  const siteUrl = getSiteUrl()
+  const absoluteUrl = (path: string) =>
+    /^https?:\/\//i.test(path) ? path : new URL(path, siteUrl).toString()
 
   const jsonLd = {
     '@context': 'https://schema.org',
     '@type': 'Product',
     name: product.title,
     description: summaryOf(product.description),
-    image: product.images.map((image) => image.url),
+    image: product.images.map((image) => absoluteUrl(image.url)),
     brand: { '@type': 'Brand', name: product.vendor || 'Marvelle' },
-    ...(reviewsSummary.totalCount > 0
-      ? {
-          aggregateRating: {
-            '@type': 'AggregateRating',
-            ratingValue: reviewsSummary.averageRating,
-            reviewCount: reviewsSummary.totalCount,
-          },
-        }
-      : {}),
     offers: product.variants.map((variant) => ({
       '@type': 'Offer',
       sku: variant.id,
@@ -127,7 +123,7 @@ export default async function ProductPage({ params }: ProductPageProps) {
       availability: variant.availableForSale
         ? 'https://schema.org/InStock'
         : 'https://schema.org/OutOfStock',
-      url: `/product/${product.handle}`,
+      url: absoluteUrl(`/product/${product.handle}`),
     })),
   }
 
@@ -206,12 +202,13 @@ export default async function ProductPage({ params }: ProductPageProps) {
         </div>
       </div>
 
-      <ProductReviews
-        productId={product.id}
-        productHandle={product.handle}
-        productTitle={product.title}
-        initialSummary={reviewsSummary}
-      />
+      <Suspense fallback={<ProductReviewsSkeleton />}>
+        <ProductReviewsSection
+          productId={product.id}
+          productHandle={product.handle}
+          productTitle={product.title}
+        />
+      </Suspense>
 
       {related.length > 0 && (
         <section

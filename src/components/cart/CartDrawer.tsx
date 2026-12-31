@@ -15,6 +15,7 @@ import {
 } from '@/components/ui/drawer'
 import { TransitionPanel } from '@/components/ui/transition-panel'
 import { formatMoney, moneyFromAmount, toAmount } from '@/lib/format'
+import { localizeOptionValue } from '@/lib/i18n/catalog-pt'
 import { cn } from '@/lib/utils'
 import { CartLineItem } from './CartLineItem'
 import { useCart } from './CartProvider'
@@ -196,7 +197,7 @@ export function CartDrawer() {
                 onClick={clearError}
                 className="h-10 shrink-0 px-2 text-[11px] font-medium uppercase tracking-[0.08em] underline underline-offset-4"
               >
-                Dismiss
+                {locale === 'en' ? 'Dismiss' : 'Fechar'}
               </button>
             </div>
           )}
@@ -258,10 +259,13 @@ export function CartDrawer() {
               {/* Panel 1: Checkout */}
               <div className="flex flex-col gap-4 px-4 py-4 lg:px-5">
                 <p className="mv-soft-raised rounded-[22px] p-4 text-xs leading-relaxed text-foreground">
-                  <span className="eyebrow block">Demo checkout</span>
+                  <span className="eyebrow block">
+                    {locale === 'en' ? 'Preview checkout' : 'Pré-visualização do checkout'}
+                  </span>
                   <span className="mt-2 block text-foreground/70">
-                    No payment is taken in preview mode. Connect your Shopify store and Checkout
-                    redirects to Shopify&apos;s secure checkout with live shipping and taxes.
+                    {locale === 'en'
+                      ? "No payment is taken in preview mode. Connect your Shopify store and Checkout redirects to Shopify's secure checkout with live shipping and taxes."
+                      : 'Nenhum pagamento é cobrado em modo de pré-visualização. Com a loja Shopify ligada, o checkout redireciona para o pagamento seguro com portes e impostos reais.'}
                   </span>
                 </p>
 
@@ -278,12 +282,12 @@ export function CartDrawer() {
                         <span className="text-xs text-foreground/65">
                           {line.quantity} ×{' '}
                           {line.merchandise.selectedOptions
-                            .map((option) => option.value)
+                            .map((option) => localizeOptionValue(option.value, locale))
                             .join(' · ')}
                         </span>
                       </span>
                       <span className="shrink-0 text-xs font-medium tabular-nums text-foreground">
-                        {formatMoney(line.cost.totalAmount)}
+                        {formatMoney(line.cost.totalAmount, locale)}
                       </span>
                     </li>
                   ))}
@@ -291,23 +295,27 @@ export function CartDrawer() {
 
                 <dl className="mv-soft-raised flex flex-col gap-3 rounded-[22px] p-4 text-xs">
                   <div className="flex items-center justify-between">
-                    <dt className="text-foreground/65">Subtotal</dt>
+                    <dt className="text-foreground/65">{t.subtotal}</dt>
                     <dd className="tabular-nums text-foreground">
-                      {formatMoney(moneyFromAmount(subtotal, currency))}
+                      {formatMoney(moneyFromAmount(subtotal, currency), locale)}
                     </dd>
                   </div>
                   <div className="flex items-center justify-between">
-                    <dt className="text-foreground/65">Estimated shipping</dt>
+                    <dt className="text-foreground/65">
+                      {locale === 'en' ? 'Estimated shipping' : 'Envio estimado'}
+                    </dt>
                     <dd className="tabular-nums text-foreground">
                       {estimatedShipping === 0
-                        ? 'Complimentary'
-                        : formatMoney(moneyFromAmount(estimatedShipping, currency))}
+                        ? locale === 'en'
+                          ? 'Complimentary'
+                          : 'Gratuito'
+                        : formatMoney(moneyFromAmount(estimatedShipping, currency), locale)}
                     </dd>
                   </div>
                   <div className="flex items-center justify-between border-t border-black/[0.08] pt-3">
                     <dt className="eyebrow text-foreground">Total</dt>
                     <dd className="text-sm font-medium tabular-nums text-foreground">
-                      {formatMoney(moneyFromAmount(estimatedTotal, currency))}
+                      {formatMoney(moneyFromAmount(estimatedTotal, currency), locale)}
                     </dd>
                   </div>
                 </dl>
@@ -317,15 +325,20 @@ export function CartDrawer() {
               <div className="flex h-full flex-col items-center justify-center gap-4 px-6 py-14 text-center">
                 <span
                   aria-hidden="true"
-                  className="size-1.5 rounded-full bg-foreground"
+                  className="size-1.5 rounded-full bg-[#ffb300]"
                 />
-                <p className="eyebrow text-foreground/65">Demo order {orderId}</p>
+                <p className="eyebrow text-foreground/65">
+                  {locale === 'en' ? `Preview order ${orderId}` : `Encomenda de teste ${orderId}`}
+                </p>
                 <h2 className="text-balance text-2xl font-medium tracking-tight text-foreground">
-                  Thank you. Your ritual is on its way.
+                  {locale === 'en'
+                    ? 'Thank you. Your ritual is on its way.'
+                    : 'Obrigado. O seu ritual está a caminho.'}
                 </h2>
                 <p className="max-w-[36ch] text-pretty text-sm leading-relaxed text-foreground/65">
-                  This is a preview confirmation — no payment was processed and no order was
-                  placed.
+                  {locale === 'en'
+                    ? 'This is a preview confirmation — no payment was processed and no order was placed.'
+                    : 'Esta é uma confirmação de pré-visualização — nenhum pagamento foi processado.'}
                 </p>
               </div>
             </TransitionPanel>

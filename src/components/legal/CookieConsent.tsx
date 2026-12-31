@@ -165,7 +165,7 @@ export function CookieConsentBanner() {
     <aside
       role="dialog"
       aria-label={isEn ? 'Cookie preferences' : 'Preferências de cookies'}
-      className="fixed inset-x-3 bottom-[calc(110px+env(safe-area-inset-bottom))] z-50 border border-foreground bg-background p-5 shadow-lg sm:inset-x-auto sm:bottom-6 sm:right-6 sm:w-[440px] sm:p-6 lg:bottom-6"
+      className="fixed inset-x-3 bottom-[calc(110px+env(safe-area-inset-bottom))] z-50 rounded-[24px] border border-foreground bg-background p-5 shadow-lg sm:inset-x-auto sm:right-6 sm:w-[440px] sm:p-6 lg:bottom-6"
     >
       <div className="flex flex-col gap-3">
         <p className="eyebrow flex items-center gap-2 text-foreground">

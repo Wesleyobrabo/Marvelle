@@ -2,7 +2,7 @@
 
 import { SlidersHorizontal, X } from 'lucide-react'
 import { AnimatePresence, motion } from 'motion/react'
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useLocale } from '@/components/i18n/LocaleProvider'
 import { ProductGrid } from '@/components/product/ProductGrid'
 import { AnimatedBackground } from '@/components/ui/animated-background'
@@ -31,9 +31,47 @@ export function CollectionBrowser({ products }: { products: Product[] }) {
 
   const [filters, setFilters] = useState<FilterState>(EMPTY_FILTERS)
   const [sort, setSort] = useState<SortValue>('featured')
+  const [urlHydrated, setUrlHydrated] = useState(false)
   const [drawerOpen, setDrawerOpen] = useState(false)
   const [draftFilters, setDraftFilters] = useState<FilterState>(EMPTY_FILTERS)
   const [draftSort, setDraftSort] = useState<SortValue>('featured')
+
+  // Restore filters/sort from URL search params (preserves state on back navigation)
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search)
+    const parseList = (key: string) =>
+      (params.get(key) ?? '')
+        .split(',')
+        .map((v) => v.trim())
+        .filter(Boolean)
+    const nextFilters: FilterState = {
+      categories: parseList('cat'),
+      colors: parseList('color'),
+      sizes: parseList('size'),
+    }
+    const rawSort = params.get('sort') as SortValue | null
+    const validSorts: SortValue[] = ['featured', 'price-asc', 'price-desc', 'name-asc']
+    if (nextFilters.categories.length || nextFilters.colors.length || nextFilters.sizes.length) {
+      setFilters(nextFilters)
+    }
+    if (rawSort && validSorts.includes(rawSort)) {
+      setSort(rawSort)
+    }
+    setUrlHydrated(true)
+  }, [])
+
+  // Keep URL search params synchronized without triggering full navigation
+  useEffect(() => {
+    if (!urlHydrated) return
+    const params = new URLSearchParams()
+    if (filters.categories.length) params.set('cat', filters.categories.join(','))
+    if (filters.colors.length) params.set('color', filters.colors.join(','))
+    if (filters.sizes.length) params.set('size', filters.sizes.join(','))
+    if (sort !== 'featured') params.set('sort', sort)
+    const query = params.toString()
+    const nextUrl = query ? `${window.location.pathname}?${query}` : window.location.pathname
+    window.history.replaceState(null, '', nextUrl)
+  }, [filters, sort, urlHydrated])
 
   const visibleProducts = useMemo(
     () => filterAndSortProducts(products, filters, sort),

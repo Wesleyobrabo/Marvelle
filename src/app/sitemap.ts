@@ -1,9 +1,6 @@
 import type { MetadataRoute } from 'next'
 import { getProducts } from '@/lib/shopify/queries'
-
-const SITE_URL = (
-  process.env.NEXT_PUBLIC_SITE_URL || 'https://marvelle.pt'
-).replace(/\/$/, '')
+import { getSiteUrl } from '@/lib/site-url'
 
 const STATIC_ROUTES = [
   { path: '', priority: 1.0, changeFrequency: 'daily' as const },
@@ -21,18 +18,19 @@ const STATIC_ROUTES = [
 ]
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  const siteUrl = getSiteUrl()
   const now = new Date()
   const products = await getProducts({ first: 100 })
 
   const staticEntries: MetadataRoute.Sitemap = STATIC_ROUTES.map((route) => ({
-    url: `${SITE_URL}${route.path}`,
+    url: `${siteUrl}${route.path}`,
     lastModified: now,
     changeFrequency: route.changeFrequency,
     priority: route.priority,
   }))
 
   const productEntries: MetadataRoute.Sitemap = products.map((product) => ({
-    url: `${SITE_URL}/product/${product.handle}`,
+    url: `${siteUrl}/product/${product.handle}`,
     lastModified: now,
     changeFrequency: 'weekly',
     priority: 0.8,

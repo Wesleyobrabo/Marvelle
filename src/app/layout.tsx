@@ -168,7 +168,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
                   {/* Reserve room for the fixed thumb bar on mobile */}
                   <div
                     aria-hidden="true"
-                    className="h-[calc(68px+env(safe-area-inset-bottom))] lg:hidden"
+                    className="h-[calc(96px+env(safe-area-inset-bottom))] lg:hidden"
                   />
 
                   <MobileThumbBar />
