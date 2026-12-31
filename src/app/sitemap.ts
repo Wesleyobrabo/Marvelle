@@ -2,7 +2,7 @@ import type { MetadataRoute } from 'next'
 import { getProducts } from '@/lib/shopify/queries'
 
 const SITE_URL = (
-  process.env.NEXT_PUBLIC_SITE_URL || 'https://marvelle-three.vercel.app'
+  process.env.NEXT_PUBLIC_SITE_URL || 'https://marvelle.pt'
 ).replace(/\/$/, '')
 
 const STATIC_ROUTES = [

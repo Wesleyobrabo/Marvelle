@@ -2,9 +2,7 @@ import { clerkMiddleware } from '@clerk/nextjs/server'
 
 export default clerkMiddleware({
   frontendApiProxy: {
-    enabled:
-      process.env.NODE_ENV === 'production' ||
-      Boolean(process.env.NEXT_PUBLIC_CLERK_PROXY_URL),
+    enabled: Boolean(process.env.NEXT_PUBLIC_CLERK_PROXY_URL),
   },
   contentSecurityPolicy: {
     strict: true,
