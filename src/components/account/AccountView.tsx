@@ -113,8 +113,22 @@ export function AccountView() {
             </div>
           </header>
 
-          <div className="flex justify-center overflow-x-auto pb-4">
-            <UserProfile routing="path" path="/account" />
+          <div className="flex w-full justify-center pb-24 lg:pb-6">
+            <UserProfile
+              routing="path"
+              path="/account"
+              appearance={{
+                elements: {
+                  rootBox: 'w-full max-w-full',
+                  cardBox:
+                    'w-full max-w-full rounded-[26px] overflow-hidden border border-black/10 bg-[#ffffff] shadow-[8px_8px_20px_#e5e5e5,-8px_-8px_20px_#ffffff]',
+                  navbarMobileMenuRow:
+                    'rounded-none bg-[#ffffff] border-b border-black/10',
+                  scrollBox: 'rounded-none bg-[#ffffff] shadow-none',
+                  pageScrollBox: 'rounded-none bg-[#ffffff]',
+                },
+              }}
+            />
           </div>
         </Show>
       </div>

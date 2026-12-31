@@ -3,7 +3,9 @@
 import { Minus, Plus, Trash2 } from 'lucide-react'
 import Image from 'next/image'
 import Link from 'next/link'
+import { useLocale } from '@/components/i18n/LocaleProvider'
 import { formatMoney } from '@/lib/format'
+import { localizeOptionValue } from '@/lib/i18n/catalog-pt'
 import type { CartLine } from '@/lib/shopify/types'
 import { cn } from '@/lib/utils'
 
@@ -27,10 +29,14 @@ export function CartLineItem({
   onRemove,
   onNavigate,
 }: CartLineItemProps) {
+  const { locale } = useLocale()
+  const isEn = locale === 'en'
   const { merchandise } = line
   const image = merchandise.image ?? merchandise.product.featuredImage
   const productTitle = merchandise.product.title
-  const options = merchandise.selectedOptions.map((option) => option.value).join(' · ')
+  const options = merchandise.selectedOptions
+    .map((option) => localizeOptionValue(option.value, locale))
+    .join(' · ')
   const productHref = `/product/${merchandise.product.handle}`
   const isSingle = line.quantity <= 1
 
@@ -67,14 +73,14 @@ export function CartLineItem({
             {options && <p className="text-xs text-foreground/65">{options}</p>}
           </div>
           <span className="shrink-0 pt-2 text-xs font-medium tabular-nums text-foreground">
-            {formatMoney(line.cost.totalAmount)}
+            {formatMoney(line.cost.totalAmount, locale)}
           </span>
         </div>
 
         <div className="mt-auto flex items-center justify-between gap-3 pt-3">
           <div
             role="group"
-            aria-label={`Quantity for ${productTitle}`}
+            aria-label={isEn ? `Quantity for ${productTitle}` : `Quantidade de ${productTitle}`}
             className="mv-soft-inset inline-flex items-center rounded-full p-0.5"
           >
             <button
@@ -83,7 +89,15 @@ export function CartLineItem({
                 isSingle ? onRemove(line.id) : onUpdateQuantity(line.id, line.quantity - 1)
               }
               disabled={isPending}
-              aria-label={isSingle ? `Remove ${productTitle}` : 'Decrease quantity'}
+              aria-label={
+                isSingle
+                  ? isEn
+                    ? `Remove ${productTitle}`
+                    : `Remover ${productTitle}`
+                  : isEn
+                    ? 'Decrease quantity'
+                    : 'Diminuir quantidade'
+              }
               className={stepButtonClass}
             >
               {isSingle ? (
@@ -102,7 +116,7 @@ export function CartLineItem({
               type="button"
               onClick={() => onUpdateQuantity(line.id, line.quantity + 1)}
               disabled={isPending || line.quantity >= maxQuantity}
-              aria-label="Increase quantity"
+              aria-label={isEn ? 'Increase quantity' : 'Aumentar quantidade'}
               className={stepButtonClass}
             >
               <Plus aria-hidden="true" className="size-3.5" strokeWidth={1.5} />
@@ -114,9 +128,9 @@ export function CartLineItem({
               type="button"
               onClick={() => onRemove(line.id)}
               disabled={isPending}
-              className="h-9 px-1 text-[11px] font-medium uppercase tracking-[0.08em] text-foreground/65 underline underline-offset-4 transition-colors duration-150 ease-editorial hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
+              className="mv-no-select h-9 px-1 text-[11px] font-medium uppercase tracking-[0.08em] text-foreground/65 underline underline-offset-4 transition-colors duration-150 ease-editorial hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
             >
-              Remove
+              {isEn ? 'Remove' : 'Remover'}
             </button>
           )}
         </div>

@@ -621,3 +621,33 @@
     opacity: 0.85 !important;
   }
 }
+
+/* Clerk UI — single clean rounded card without nested-corner / gray-background seams */
+.cl-cardBox {
+  border-radius: 26px !important;
+  overflow: hidden !important;
+  background-color: #ffffff !important;
+  border: 1px solid rgb(0 0 0 / 0.1) !important;
+  box-shadow:
+    8px 8px 20px #e5e5e5,
+    -8px -8px 20px #ffffff !important;
+}
+
+.cl-card,
+.cl-scrollBox,
+.cl-pageScrollBox,
+.cl-navbarMobileMenuRow,
+.cl-footer,
+.cl-footerAction {
+  border-radius: 0 !important;
+  background-color: #ffffff !important;
+  box-shadow: none !important;
+}
+
+.cl-navbarMobileMenuRow {
+  border-bottom: 1px solid rgb(0 0 0 / 0.08) !important;
+}
+
+.cl-scrollBox {
+  border: 0 !important;
+}

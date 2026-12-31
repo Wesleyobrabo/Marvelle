@@ -115,8 +115,17 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
           colorBackground: '#ffffff',
           colorForeground: '#000000',
           colorMutedForeground: '#4a4a4a',
-          borderRadius: '1rem',
+          borderRadius: '1.25rem',
           fontFamily: 'var(--font-inter), Inter, sans-serif',
+        },
+        elements: {
+          cardBox:
+            'rounded-[26px] overflow-hidden border border-black/10 bg-[#ffffff] shadow-[8px_8px_20px_#e5e5e5,-8px_-8px_20px_#ffffff]',
+          card: 'rounded-none bg-[#ffffff] shadow-none',
+          scrollBox: 'rounded-none bg-[#ffffff] shadow-none',
+          pageScrollBox: 'rounded-none bg-[#ffffff]',
+          navbarMobileMenuRow: 'rounded-none bg-[#ffffff] border-b border-black/10',
+          footer: 'bg-[#ffffff] border-t border-black/10',
         },
       }}
     >

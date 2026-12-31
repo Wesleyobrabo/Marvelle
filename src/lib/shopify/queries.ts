@@ -1,4 +1,5 @@
 import { DEFAULT_LOCALE, toShopifyLanguage, type Locale } from '@/lib/i18n/config'
+import { localizeCollection, localizeProduct } from '@/lib/i18n/catalog-pt'
 import { getDictionary } from '@/lib/i18n/dictionaries'
 import { isShopifyConfigured, normalizeProduct, shopifyFetch, type RawProduct } from './client'
 import {
@@ -163,7 +164,7 @@ export async function getProducts(
   const { first = 12, query, sortKey = 'BEST_SELLING', locale = DEFAULT_LOCALE } = options
 
   if (!isShopifyConfigured()) {
-    return getMockProducts(first)
+    return getMockProducts(first).map((product) => localizeProduct(product, locale))
   }
 
   try {
@@ -172,10 +173,10 @@ export async function getProducts(
       variables: { first, query: query ?? null, sortKey, language: toShopifyLanguage(locale) },
       tags: ['products'],
     })
-    return data.products.nodes.map(normalizeProduct)
+    return data.products.nodes.map((node) => localizeProduct(normalizeProduct(node), locale))
   } catch (error) {
     console.error('[shopify] getProducts failed — falling back to the mock catalog.', error)
-    return getMockProducts(first)
+    return getMockProducts(first).map((product) => localizeProduct(product, locale))
   }
 }
 
@@ -187,7 +188,8 @@ export async function getCollectionByHandle(
   const dict = getDictionary(locale)
 
   if (!isShopifyConfigured()) {
-    return getMockCollectionByHandle(handle)
+    const mockCollection = getMockCollectionByHandle(handle)
+    return mockCollection ? localizeCollection(mockCollection, locale) : null
   }
 
   const first = options.first ?? 100
@@ -200,13 +202,16 @@ export async function getCollectionByHandle(
     })
 
     if (data.collection) {
-      return {
-        id: data.collection.id,
-        handle: data.collection.handle,
-        title: data.collection.title,
-        description: data.collection.description,
-        products: data.collection.products.nodes.map(normalizeProduct),
-      }
+      return localizeCollection(
+        {
+          id: data.collection.id,
+          handle: data.collection.handle,
+          title: data.collection.title,
+          description: data.collection.description,
+          products: data.collection.products.nodes.map(normalizeProduct),
+        },
+        locale,
+      )
     }
 
     // "Shop All" can map to the full product feed when no such collection exists.
@@ -227,7 +232,8 @@ export async function getCollectionByHandle(
       `[shopify] getCollectionByHandle("${handle}") failed — falling back to the mock catalog.`,
       error,
     )
-    return getMockCollectionByHandle(handle)
+    const mockCollection = getMockCollectionByHandle(handle)
+    return mockCollection ? localizeCollection(mockCollection, locale) : null
   }
 }
 
@@ -236,7 +242,8 @@ export async function getProductByHandle(
   locale: Locale = DEFAULT_LOCALE,
 ): Promise<Product | null> {
   if (!isShopifyConfigured()) {
-    return getMockProductByHandle(handle)
+    const mockProduct = getMockProductByHandle(handle)
+    return mockProduct ? localizeProduct(mockProduct, locale) : null
   }
 
   try {
@@ -245,13 +252,14 @@ export async function getProductByHandle(
       variables: { handle, language: toShopifyLanguage(locale) },
       tags: ['products'],
     })
-    return data.product ? normalizeProduct(data.product) : null
+    return data.product ? localizeProduct(normalizeProduct(data.product), locale) : null
   } catch (error) {
     console.error(
       `[shopify] getProductByHandle("${handle}") failed — falling back to the mock catalog.`,
       error,
     )
-    return getMockProductByHandle(handle)
+    const mockProduct = getMockProductByHandle(handle)
+    return mockProduct ? localizeProduct(mockProduct, locale) : null
   }
 }
 
@@ -264,7 +272,7 @@ export async function searchProducts(
   if (!normalized) return []
 
   if (!isShopifyConfigured()) {
-    return searchMockProducts(normalized, limit)
+    return searchMockProducts(normalized, limit).map((product) => localizeProduct(product, locale))
   }
 
   try {
@@ -274,10 +282,12 @@ export async function searchProducts(
       tags: ['products'],
       revalidate: 60,
     })
-    return data.predictiveSearch.products.slice(0, limit).map(normalizeProduct)
+    return data.predictiveSearch.products
+      .slice(0, limit)
+      .map((node) => localizeProduct(normalizeProduct(node), locale))
   } catch (error) {
     console.error('[shopify] searchProducts failed — falling back to the mock catalog.', error)
-    return searchMockProducts(normalized, limit)
+    return searchMockProducts(normalized, limit).map((product) => localizeProduct(product, locale))
   }
 }
 

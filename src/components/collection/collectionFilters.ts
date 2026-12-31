@@ -38,7 +38,7 @@ export const SORT_OPTIONS: { value: SortValue; label: string }[] = [
   { value: 'name-asc', label: 'Name: A–Z' },
 ]
 
-const COLOR_OPTION_PATTERN = /^(colou?r|shade|cor|tono?)$/i
+const COLOR_OPTION_PATTERN = /^(colou?r|shade|cor|tom|tono?)$/i
 const SIZE_OPTION_PATTERN = /^(size|volume|tamanho)$/i
 
 function unique(values: string[]): string[] {
