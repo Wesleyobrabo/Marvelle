@@ -354,11 +354,11 @@ export function CartDrawer() {
                   aria-valuemin={0}
                   aria-valuemax={100}
                   aria-valuenow={Math.round(progress)}
-                  className="mv-soft-inset h-1.5 w-full overflow-hidden rounded-full"
+                  className="mv-soft-inset h-2.5 w-full overflow-hidden rounded-full p-[1px]"
                 >
                   <div
-                    className="h-full rounded-full bg-foreground transition-[width] duration-200 ease-editorial"
-                    style={{ width: `${progress}%` }}
+                    className="h-full rounded-full bg-gradient-to-r from-[#ffb300] via-[#ffc533] to-[#ffd55c] shadow-[0_1px_6px_rgba(255,179,0,0.45),inset_0_1px_1px_rgba(255,255,255,0.65)] transition-[width] duration-300 ease-editorial"
+                    style={{ width: `${Math.max(progress, subtotal > 0 ? 6 : 0)}%` }}
                   />
                 </div>
               </div>
@@ -379,12 +379,11 @@ export function CartDrawer() {
                   onClick={() => changeMode('checkout')}
                   className={cn(
                     buttonClasses({
-                      className:
-                        'mt-4 h-12 w-full rounded-full shadow-[0_6px_18px_rgba(0,0,0,0.18)]',
+                      className: 'mt-4 h-12 w-full rounded-full',
                     }),
                   )}
                 >
-                  Checkout
+                  {locale === 'en' ? 'Checkout' : 'Finalizar compra'}
                 </button>
               ) : (
                 <a
@@ -396,11 +395,10 @@ export function CartDrawer() {
                     }
                   }}
                   className={buttonClasses({
-                    className:
-                      'mt-4 h-12 w-full rounded-full shadow-[0_6px_18px_rgba(0,0,0,0.18)]',
+                    className: 'mt-4 h-12 w-full rounded-full',
                   })}
                 >
-                  Checkout
+                  {locale === 'en' ? 'Checkout' : 'Finalizar compra'}
                 </a>
               )}
             </div>
@@ -412,20 +410,25 @@ export function CartDrawer() {
                 type="button"
                 onClick={() => changeMode('bag')}
                 disabled={isPlacingOrder}
-                className="mv-soft-raised-sm mv-soft-press inline-flex h-12 items-center justify-center rounded-full px-5 text-[11px] font-medium uppercase tracking-[0.09em] text-foreground disabled:cursor-not-allowed disabled:opacity-40"
+                className="mv-btn-3d-light inline-flex h-12 items-center justify-center rounded-full px-5 text-[11px] font-semibold uppercase tracking-[0.09em] disabled:cursor-not-allowed disabled:opacity-40"
               >
-                Back
+                {locale === 'en' ? 'Back' : 'Voltar'}
               </button>
               <button
                 type="button"
                 onClick={handlePlaceOrder}
                 disabled={isPlacingOrder || lines.length === 0}
                 className={buttonClasses({
-                  className:
-                    'h-12 w-full rounded-full shadow-[0_6px_18px_rgba(0,0,0,0.18)]',
+                  className: 'h-12 w-full rounded-full',
                 })}
               >
-                {isPlacingOrder ? 'Placing order…' : 'Place order'}
+                {isPlacingOrder
+                  ? locale === 'en'
+                    ? 'Placing order…'
+                    : 'A confirmar…'
+                  : locale === 'en'
+                    ? 'Place order'
+                    : 'Confirmar encomenda'}
               </button>
             </div>
           )}
@@ -434,11 +437,10 @@ export function CartDrawer() {
             <div className="shrink-0 border-t border-black/[0.06] bg-[#ffffff] px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-4 lg:px-5">
               <DrawerClose
                 className={buttonClasses({
-                  className:
-                    'h-12 w-full rounded-full shadow-[0_6px_18px_rgba(0,0,0,0.18)]',
+                  className: 'h-12 w-full rounded-full',
                 })}
               >
-                Continue shopping
+                {locale === 'en' ? 'Continue shopping' : 'Continuar a comprar'}
               </DrawerClose>
             </div>
           )}

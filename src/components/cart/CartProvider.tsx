@@ -18,6 +18,8 @@ import {
   removeCartLineAction,
   updateCartLineAction,
 } from '@/app/actions/cart'
+import { useLocale } from '@/components/i18n/LocaleProvider'
+import { notifyDock } from '@/lib/dock-notify'
 import type { Cart } from '@/lib/shopify/types'
 import { CartToast, type CartToastData } from './CartToast'
 
@@ -64,6 +66,7 @@ export function CartProvider({
   freeShippingThreshold: number
   children: ReactNode
 }) {
+  const { locale } = useLocale()
   const { data, isLoading, mutate } = useSWR<Cart | null>(
     'marvelle-cart',
     () => getCartAction(),
@@ -137,6 +140,18 @@ export function CartProvider({
           setIsOpen(true)
         } else {
           showToast(options?.label)
+          notifyDock({
+            kind: 'bag',
+            message:
+              locale === 'en'
+                ? options?.label
+                  ? `Added · ${options.label}`
+                  : 'Added to bag'
+                : options?.label
+                  ? `No Saco · ${options.label}`
+                  : 'Adicionado ao Saco',
+            action: 'cart',
+          })
         }
         return true
       } catch (caughtError) {
@@ -148,7 +163,7 @@ export function CartProvider({
         setAddingVariantId(null)
       }
     },
-    [mutate, dismissToast, showToast],
+    [mutate, dismissToast, showToast, locale],
   )
 
   const updateItem = useCallback(

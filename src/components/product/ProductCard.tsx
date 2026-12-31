@@ -4,6 +4,7 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { useCart } from '@/components/cart/CartProvider'
 import { useLocale } from '@/components/i18n/LocaleProvider'
+import { WishlistButton } from '@/components/product/WishlistButton'
 import { SoftCard } from '@/components/ui/soft-card'
 import { formatMoney } from '@/lib/format'
 import type { Product } from '@/lib/shopify/types'
@@ -91,6 +92,12 @@ export function ProductCard({
             {locale === 'en' ? 'Best seller' : 'Mais vendido'}
           </span>
         )}
+
+        <WishlistButton
+          handle={product.handle}
+          productTitle={product.title}
+          className="absolute bottom-2.5 right-2.5 z-10 size-8"
+        />
       </div>
 
       <div className="mt-2.5 flex flex-1 flex-col px-1">
@@ -115,7 +122,7 @@ export function ProductCard({
         aria-label={t.quickAddAria(product.title, soldOut)}
         className={cn(
           quickAddBaseClass,
-          'mt-3 flex h-10 w-full border border-black/[0.08] bg-background/95 text-foreground shadow-[0_2px_8px_rgba(0,0,0,0.06)] hover:border-foreground hover:bg-foreground hover:text-background active:scale-[0.97] active:bg-foreground active:text-background',
+          'mv-btn-3d-light mt-3 flex h-10 w-full',
         )}
       >
         {soldOut ? t.soldOut : isAdding ? t.adding : t.quickAdd}

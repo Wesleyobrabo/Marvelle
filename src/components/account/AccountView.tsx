@@ -20,6 +20,7 @@ import { useLocale } from '@/components/i18n/LocaleProvider'
 import { buttonClasses } from '@/components/ui/button'
 import { MarvelleLoader } from '@/components/ui/marvelle-loader'
 import { formatMoney, moneyFromAmount } from '@/lib/format'
+import { notifyDock } from '@/lib/dock-notify'
 import type { Product } from '@/lib/shopify/types'
 import { cn } from '@/lib/utils'
 
@@ -122,6 +123,7 @@ export function AccountView({ products = [] }: { products?: Product[] }) {
         },
       })
       setSavedFeedback(feedback)
+      notifyDock({ kind: 'check', message: feedback })
       window.setTimeout(() => setSavedFeedback(null), 2200)
     } finally {
       setSavingMeta(false)

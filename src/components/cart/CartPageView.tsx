@@ -93,10 +93,10 @@ export function CartPageView() {
                     t.freeShippingUnlocked
                   )}
                 </p>
-                <div className="mv-soft-inset h-1.5 w-full overflow-hidden rounded-full">
+                <div className="mv-soft-inset h-2.5 w-full overflow-hidden rounded-full p-[1px]">
                   <div
-                    className="h-full rounded-full bg-foreground transition-[width] duration-200 ease-editorial"
-                    style={{ width: `${progress}%` }}
+                    className="h-full rounded-full bg-gradient-to-r from-[#ffb300] via-[#ffc533] to-[#ffd55c] shadow-[0_1px_6px_rgba(255,179,0,0.45),inset_0_1px_1px_rgba(255,255,255,0.65)] transition-[width] duration-300 ease-editorial"
+                    style={{ width: `${Math.max(progress, subtotal > 0 ? 6 : 0)}%` }}
                   />
                 </div>
               </div>

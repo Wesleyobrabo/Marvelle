@@ -2,6 +2,7 @@
 
 import { Check } from 'lucide-react'
 import { AnimatePresence, motion } from 'motion/react'
+import { useLocale } from '@/components/i18n/LocaleProvider'
 
 export type CartToastData = {
   id: number
@@ -17,10 +18,13 @@ export function CartToast({
   onDismiss: () => void
   onViewBag: () => void
 }) {
+  const { locale } = useLocale()
+  const isEn = locale === 'en'
+
   return (
     <div
       aria-live="polite"
-      className="pointer-events-none fixed inset-x-4 bottom-[calc(112px+env(safe-area-inset-bottom))] z-50 mx-auto max-w-[400px] lg:inset-x-auto lg:bottom-6 lg:right-6 lg:w-[360px]"
+      className="pointer-events-none fixed bottom-6 right-6 z-50 hidden w-[360px] lg:block"
     >
       <AnimatePresence>
         {toast && (
@@ -40,7 +44,7 @@ export function CartToast({
               </span>
               <div className="flex min-w-0 flex-col leading-tight">
                 <span className="text-[11px] font-medium uppercase tracking-[0.08em]">
-                  Added to bag
+                  {isEn ? 'Added to bag' : 'Adicionado ao Saco'}
                 </span>
                 {toast.label && (
                   <span className="truncate text-[11px] text-background/70">
@@ -58,7 +62,7 @@ export function CartToast({
               }}
               className="shrink-0 rounded-full bg-background/15 px-3 py-1.5 text-[10px] font-medium uppercase tracking-[0.09em] text-background transition-all duration-150 hover:bg-background/25 active:scale-95"
             >
-              View bag
+              {isEn ? 'View bag' : 'Ver Saco'}
             </button>
           </motion.div>
         )}
