@@ -29,8 +29,8 @@ function FooterLinks({ column }: { column: FooterColumn }) {
 function FooterColumnBlock({ column }: { column: FooterColumn }) {
   return (
     <div className="hidden lg:block">
-      <p className="eyebrow flex items-center gap-2 text-muted-foreground">
-        <span aria-hidden="true" className="size-1.5 rounded-full bg-foreground" />
+      <p className="eyebrow flex items-center gap-2 text-[#ffb300]">
+        <span aria-hidden="true" className="size-1.5 rounded-full bg-[#ffb300]" />
         {column.title}
       </p>
       <div className="mt-3">
@@ -96,7 +96,7 @@ export function Footer({
         </div>
 
         {/* Bottom bar */}
-        <div className="flex flex-col gap-3 border-t border-white/15 py-5 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col gap-3 border-t border-white/15 pb-12 pt-5 sm:flex-row sm:items-center sm:justify-between lg:py-5">
           <div className="flex flex-wrap items-center gap-x-5 gap-y-1">
             <p className="text-[11px] uppercase tracking-[0.08em] text-white/65">
               © {new Date().getFullYear()} Marvelle. {dict.common.allRightsReserved}

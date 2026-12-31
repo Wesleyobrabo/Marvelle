@@ -11,19 +11,26 @@ import type { FooterColumn } from '@/lib/sanity/types'
 
 export function FooterMobileAccordion({ columns }: { columns: FooterColumn[] }) {
   return (
-    <Accordion multiple className="lg:hidden">
+    <Accordion multiple className="mv-no-select flex flex-col gap-3 lg:hidden">
       {columns.map((column) => (
-        <AccordionItem key={column.title} value={column.title}>
-          <AccordionTrigger className="min-h-[56px] py-3">
-            <span className="eyebrow text-foreground">{column.title}</span>
+        <AccordionItem
+          key={column.title}
+          value={column.title}
+          className="overflow-hidden rounded-[20px] border border-white/12 bg-gradient-to-b from-[#161616] to-[#0a0a0a] px-4 shadow-[0_6px_16px_rgba(0,0,0,0.75),inset_0_1px_1px_rgba(255,255,255,0.12)]"
+        >
+          <AccordionTrigger className="min-h-[54px] py-3 text-[#ffffff] [&>svg]:text-[#ffb300]">
+            <span className="eyebrow flex items-center gap-2.5 text-[#ffffff]">
+              <span aria-hidden="true" className="size-1.5 rounded-full bg-[#ffb300]" />
+              {column.title}
+            </span>
           </AccordionTrigger>
-          <AccordionPanel className="pb-3">
+          <AccordionPanel className="border-t border-white/10 pb-3 pt-1">
             <ul className="flex flex-col">
               {column.links.map((link) => (
                 <li key={`${column.title}-${link.href}-${link.label}`}>
                   <Link
                     href={link.href}
-                    className="inline-flex h-11 items-center text-sm text-foreground transition-colors duration-150 ease-editorial hover:text-muted-foreground"
+                    className="inline-flex h-11 w-full items-center text-sm text-white/80 transition-colors duration-150 ease-editorial hover:text-[#ffb300] active:text-[#ffb300]"
                   >
                     {link.label}
                   </Link>
