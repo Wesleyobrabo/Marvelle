@@ -5,8 +5,10 @@ import { notFound } from 'next/navigation'
 import { ProductGallery } from '@/components/product/ProductGallery'
 import { ProductGrid } from '@/components/product/ProductGrid'
 import { ProductPurchasePanel } from '@/components/product/ProductPurchasePanel'
+import { ProductReviews } from '@/components/product/ProductReviews'
 import { getDictionary } from '@/lib/i18n/dictionaries'
 import { getLocale } from '@/lib/i18n/server'
+import { getProductReviews } from '@/lib/judgeme/client'
 import { getSiteSettings } from '@/lib/sanity/queries'
 import { getSiteUrl } from '@/lib/site-url'
 import {
@@ -86,9 +88,10 @@ export default async function ProductPage({ params }: ProductPageProps) {
 
   if (!product) notFound()
 
-  const [settings, catalog] = await Promise.all([
+  const [settings, catalog, reviewsSummary] = await Promise.all([
     getSiteSettings(locale),
     getProducts({ first: 12, locale }),
+    getProductReviews({ productId: product.id, handle: product.handle }),
   ])
 
   const others = catalog.filter((entry) => entry.handle !== product.handle)
@@ -106,6 +109,15 @@ export default async function ProductPage({ params }: ProductPageProps) {
     description: summaryOf(product.description),
     image: product.images.map((image) => image.url),
     brand: { '@type': 'Brand', name: product.vendor || 'Marvelle' },
+    ...(reviewsSummary.totalCount > 0
+      ? {
+          aggregateRating: {
+            '@type': 'AggregateRating',
+            ratingValue: reviewsSummary.averageRating,
+            reviewCount: reviewsSummary.totalCount,
+          },
+        }
+      : {}),
     offers: product.variants.map((variant) => ({
       '@type': 'Offer',
       sku: variant.id,
@@ -193,6 +205,13 @@ export default async function ProductPage({ params }: ProductPageProps) {
           </div>
         </div>
       </div>
+
+      <ProductReviews
+        productId={product.id}
+        productHandle={product.handle}
+        productTitle={product.title}
+        initialSummary={reviewsSummary}
+      />
 
       {related.length > 0 && (
         <section
