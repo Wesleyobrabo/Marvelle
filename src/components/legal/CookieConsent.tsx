@@ -14,6 +14,7 @@ import {
 } from 'react'
 import { useLocale } from '@/components/i18n/LocaleProvider'
 import { buttonClasses } from '@/components/ui/button'
+import { withLocalePath } from '@/lib/i18n/config'
 import { cn } from '@/lib/utils'
 
 const CONSENT_COOKIE = 'marvelle_consent'
@@ -192,7 +193,7 @@ export function CookieConsentBanner() {
               We use essential cookies to keep your bag, language and session working. With your
               permission, we also use analytics cookies to improve the store. Read our{' '}
               <Link
-                href="/legal/privacy-policy"
+                href={withLocalePath('/legal/privacy-policy', locale)}
                 className="text-foreground underline underline-offset-4"
               >
                 Privacy Policy
@@ -205,7 +206,7 @@ export function CookieConsentBanner() {
               o seu consentimento, utilizamos também cookies de análise para melhorar a loja.
               Consulte a nossa{' '}
               <Link
-                href="/legal/privacy-policy"
+                href={withLocalePath('/legal/privacy-policy', locale)}
                 className="text-foreground underline underline-offset-4"
               >
                 Política de Privacidade

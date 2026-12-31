@@ -203,7 +203,7 @@ export const dictionaries = {
         'Tudo o que precisa de saber sobre a receção, utilização e devolução do seu ritual Marvelle — ou fale diretamente com uma pessoa no nosso estúdio no Porto.',
       shippingHeading: 'Envios & Devoluções',
       shippingP1:
-        'Envio gratuito em todas as encomendas superiores a €120. As encomendas saem do nosso estúdio no Porto no prazo de 1 a 2 dias úteis e chegam em 2 a 4 dias úteis em Portugal e na UE, em embalagem reciclável com duas amostras gratuitas.',
+        'Envio gratuito em todas as encomendas superiores a 75 €. As encomendas saem do nosso estúdio no Porto no prazo de 1 a 2 dias úteis e chegam em 2 a 4 dias úteis em Portugal e na UE, em embalagem reciclável com duas amostras gratuitas.',
       shippingP2Before:
         'Se uma fórmula não for a ideal para si, solicite uma devolução no prazo de 30 dias após a entrega, desde que o produto tenha, pelo menos, 50% do conteúdo restante. Envie um e-mail para',
       shippingP2After:
@@ -493,7 +493,7 @@ export const dictionaries = {
         'Everything you need to know about receiving, using and returning your Marvelle ritual — or reach a person directly at our Porto studio.',
       shippingHeading: 'Shipping & Returns',
       shippingP1:
-        'Complimentary shipping on all orders over €120. Orders leave our Porto studio within 1–2 business days and arrive in 2–4 business days across Portugal and the EU, in recyclable packaging with two complimentary samples.',
+        'Complimentary shipping on all orders over €75. Orders leave our Porto studio within 1–2 business days and arrive in 2–4 business days across Portugal and the EU, in recyclable packaging with two complimentary samples.',
       shippingP2Before:
         'If a formula is not right for you, request a return within 30 days of delivery provided the product is at least 50% full. Email',
       shippingP2After:

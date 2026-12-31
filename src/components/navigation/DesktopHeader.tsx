@@ -9,6 +9,7 @@ import { useCart } from '@/components/cart/CartProvider'
 import { LanguageSwitcher } from '@/components/i18n/LanguageSwitcher'
 import { useLocale } from '@/components/i18n/LocaleProvider'
 import { Wordmark } from '@/components/ui/wordmark'
+import { withLocalePath } from '@/lib/i18n/config'
 import type { NavItem } from '@/lib/sanity/types'
 import { cn } from '@/lib/utils'
 import { MegaMenu } from './MegaMenu'
@@ -23,7 +24,7 @@ export function DesktopHeader({ nav }: { nav: NavItem[] }) {
   const pathname = usePathname()
   const { itemCount, openCart } = useCart()
   const { openSearch } = useOverlays()
-  const { dict } = useLocale()
+  const { locale, dict } = useLocale()
 
   const cancelClose = useCallback(() => {
     if (closeTimer.current !== null) {
@@ -99,7 +100,7 @@ export function DesktopHeader({ nav }: { nav: NavItem[] }) {
             ) : (
               <Link
                 key={item.label}
-                href={item.href}
+                href={withLocalePath(item.href, locale)}
                 onMouseEnter={() => {
                   cancelClose()
                   setOpenMenu(null)
@@ -113,7 +114,7 @@ export function DesktopHeader({ nav }: { nav: NavItem[] }) {
         </nav>
 
         <Link
-          href="/"
+          href={withLocalePath('/', locale)}
           aria-label={dict.common.homeAria}
           className="inline-flex h-11 items-center justify-center rounded-full px-4 transition-opacity hover:opacity-75"
         >
@@ -145,7 +146,7 @@ export function DesktopHeader({ nav }: { nav: NavItem[] }) {
           <Show when="signed-in">
             <div className="flex items-center gap-2">
               <Link
-                href="/account"
+                href={withLocalePath('/account', locale)}
                 onMouseEnter={() => {
                   cancelClose()
                   setOpenMenu(null)

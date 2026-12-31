@@ -86,10 +86,10 @@ export function CartProvider({
   freeShippingThreshold: number
   children: ReactNode
 }) {
-  const { dict } = useLocale()
+  const { locale, dict } = useLocale()
   const t = dict.cart
   const { data, isLoading, mutate } = useSWR<Cart | null>(
-    'marvelle-cart',
+    ['marvelle-cart', locale],
     () => getCartAction(),
     {
       revalidateOnFocus: true,

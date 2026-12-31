@@ -18,7 +18,7 @@ import {
 } from '@/components/ui/drawer'
 import { TransitionPanel } from '@/components/ui/transition-panel'
 import { formatMoney } from '@/lib/format'
-import type { Locale } from '@/lib/i18n/config'
+import { type Locale, withLocalePath } from '@/lib/i18n/config'
 
 const DEBOUNCE_MS = 150
 
@@ -97,7 +97,7 @@ export function SearchDrawer({
           className="mx-auto mt-2.5 h-1 w-10 shrink-0 rounded-full bg-foreground/20 lg:hidden"
         />
         <div className="flex shrink-0 items-center gap-2.5 border-b border-black/[0.06] px-4 py-3 lg:px-6 lg:py-4">
-          <div className="mv-soft-inset flex min-w-0 flex-1 items-center gap-2.5 rounded-full px-4 focus-within:ring-2 focus-within:ring-[#ffb300]">
+          <div className="mv-soft-inset flex min-w-0 flex-1 items-center gap-2.5 rounded-full pl-4 pr-1.5 focus-within:ring-2 focus-within:ring-[#ffb300]">
             <Search
               aria-hidden="true"
               className="size-4 shrink-0 text-foreground/60"
@@ -111,7 +111,7 @@ export function SearchDrawer({
                 const q = query.trim()
                 if (!q) return
                 handleOpenChange(false)
-                router.push(`/search?q=${encodeURIComponent(q)}`)
+                router.push(withLocalePath(`/search?q=${encodeURIComponent(q)}`, locale))
               }}
             >
               <DrawerTitle className="sr-only">{t.title}</DrawerTitle>
@@ -137,13 +137,13 @@ export function SearchDrawer({
                   inputRef.current?.focus()
                 }}
                 aria-label={t.clearAria}
-                className="mv-soft-raised-sm mv-soft-press flex size-7 shrink-0 items-center justify-center rounded-full text-foreground"
+                className="mv-soft-raised-sm mv-soft-press mv-no-select flex size-10 shrink-0 items-center justify-center rounded-full text-foreground"
               >
-                <X aria-hidden="true" className="size-3.5" strokeWidth={1.75} />
+                <X aria-hidden="true" className="size-4" strokeWidth={1.75} />
               </button>
             )}
           </div>
-          <DrawerCloseButton className="hidden lg:inline-flex" />
+          <DrawerCloseButton className="hidden size-10 lg:inline-flex" />
         </div>
         <DrawerDescription className="sr-only">
           {t.description}
@@ -185,7 +185,7 @@ export function SearchDrawer({
                   {t.quickLinks.map((link) => (
                     <li key={link.href}>
                       <Link
-                        href={link.href}
+                        href={withLocalePath(link.href, locale)}
                         onClick={() => handleOpenChange(false)}
                         className="mv-soft-raised-sm mv-soft-press flex h-12 items-center justify-between rounded-[18px] px-4 text-sm text-foreground"
                       >
@@ -218,7 +218,7 @@ export function SearchDrawer({
                   {results.map((product) => (
                     <li key={product.id}>
                       <Link
-                        href={`/product/${product.handle}`}
+                        href={withLocalePath(`/product/${product.handle}`, locale)}
                         onClick={() => handleOpenChange(false)}
                         className="mv-soft-raised-sm mv-soft-press flex min-h-[72px] items-center gap-3.5 rounded-[20px] p-2.5 text-foreground"
                       >

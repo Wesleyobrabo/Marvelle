@@ -14,10 +14,11 @@ export function RegionSwitcher({
 
   return (
     <span
-      aria-label={`${dict.common.currencyAndRegion}: ${label}`}
+      title={`${dict.common.currencyAndRegion}: ${label}`}
       className="mv-no-select inline-flex h-9 items-center gap-2 rounded-full border border-white/15 bg-[#000000] px-3.5 text-[11px] font-medium uppercase tracking-[0.08em] text-[#ffffff]"
     >
       <span aria-hidden="true" className="size-1.5 rounded-full bg-[#ffb300]" />
+      <span className="sr-only">{dict.common.currencyAndRegion}: </span>
       <span>{label}</span>
     </span>
   )

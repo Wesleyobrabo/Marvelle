@@ -77,7 +77,7 @@ test.describe('Marvelle Storefront E2E', () => {
 
     await footerSwitcher.getByRole('button', { name: 'EN', exact: true }).click()
     await expect(page).toHaveURL(/\/en\/?$/)
-    await expect(page.locator('html')).toHaveAttribute('lang', 'en')
+    await expect(page.locator('html')).toHaveAttribute('lang', 'en-GB')
     await expect(page.locator('footer')).toContainText('All rights reserved.')
 
     await footerSwitcher.getByRole('button', { name: 'PT', exact: true }).click()

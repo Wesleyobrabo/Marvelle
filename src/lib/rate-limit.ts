@@ -19,19 +19,15 @@ const MAX_MEMORY_ENTRIES = 5_000
 const memoryStore = new Map<string, MemoryBucket>()
 
 export function getClientIp(headers: Headers): string {
-  const forwardedFor = headers.get('x-forwarded-for')
-  if (forwardedFor) {
-    const first = forwardedFor.split(',')[0]?.trim()
-    if (first) return first.slice(0, 64)
-  }
+  const candidates = [
+    headers.get('x-vercel-forwarded-for')?.split(',')[0],
+    headers.get('x-real-ip'),
+    headers.get('cf-connecting-ip'),
+    headers.get('x-forwarded-for')?.split(',')[0],
+  ]
 
-  const realIp =
-    headers.get('x-real-ip') ??
-    headers.get('cf-connecting-ip') ??
-    headers.get('x-vercel-forwarded-for')
-
-  if (realIp) {
-    const trimmed = realIp.trim()
+  for (const candidate of candidates) {
+    const trimmed = candidate?.trim()
     if (trimmed) return trimmed.slice(0, 64)
   }
 

@@ -108,6 +108,8 @@ export function ContactForm() {
             autoComplete="name"
             value={name}
             disabled={status === 'submitting'}
+            aria-invalid={status === 'error'}
+            aria-describedby={status === 'error' ? 'contact-form-status' : undefined}
             onChange={(event) => setName(event.target.value)}
             className={inputClass}
           />
@@ -125,6 +127,8 @@ export function ContactForm() {
             autoComplete="email"
             value={email}
             disabled={status === 'submitting'}
+            aria-invalid={status === 'error'}
+            aria-describedby={status === 'error' ? 'contact-form-status' : undefined}
             onChange={(event) => setEmail(event.target.value)}
             className={inputClass}
           />
@@ -158,6 +162,8 @@ export function ContactForm() {
           required
           value={message}
           disabled={status === 'submitting'}
+          aria-invalid={status === 'error'}
+          aria-describedby={status === 'error' ? 'contact-form-status' : undefined}
           onChange={(event) => setMessage(event.target.value)}
           className="mv-soft-inset w-full rounded-[18px] border border-black/15 bg-[#ffffff] p-4 text-sm text-foreground transition-colors duration-150 ease-editorial focus:border-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#ffb300] disabled:opacity-60"
         />
@@ -178,7 +184,12 @@ export function ContactForm() {
               : 'Enviar mensagem'}
         </button>
 
-        <p role="status" aria-live="polite" className="text-xs leading-relaxed text-muted-foreground">
+        <p
+          id="contact-form-status"
+          role="status"
+          aria-live="polite"
+          className="text-xs leading-relaxed text-muted-foreground"
+        >
           {status === 'error' && errorText}
           {status === 'success' &&
             (isEn

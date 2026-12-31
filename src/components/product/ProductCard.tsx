@@ -7,6 +7,7 @@ import { useLocale } from '@/components/i18n/LocaleProvider'
 import { WishlistButton } from '@/components/product/WishlistButton'
 import { SoftCard } from '@/components/ui/soft-card'
 import { formatMoney } from '@/lib/format'
+import { withLocalePath } from '@/lib/i18n/config'
 import type { Product } from '@/lib/shopify/types'
 import { cn } from '@/lib/utils'
 
@@ -36,7 +37,7 @@ export function ProductCard({
   const isAdding = quickAddVariant ? addingVariantId === quickAddVariant.id : false
   const priceVaries =
     product.priceRange.minVariantPrice.amount !== product.priceRange.maxVariantPrice.amount
-  const href = `/product/${product.handle}`
+  const href = withLocalePath(`/product/${product.handle}`, locale)
 
   const handleQuickAdd = () => {
     if (quickAddVariant) {
@@ -54,7 +55,7 @@ export function ProductCard({
       className="group flex h-full flex-col overflow-hidden p-2.5 sm:p-3"
     >
       <div className="relative aspect-[4/5] w-full overflow-hidden rounded-[18px] bg-[#ffffff] sm:rounded-[20px]">
-        <Link href={href} tabIndex={-1} aria-hidden="true" className="absolute inset-0 block">
+        <Link href={href} tabIndex={-1} aria-hidden="true" className="mv-no-select absolute inset-0 block">
           {primaryImage && (
             <Image
               src={primaryImage.url}
@@ -103,7 +104,7 @@ export function ProductCard({
       <div className="mt-2.5 flex flex-1 flex-col px-1">
         <Link
           href={href}
-          className="line-clamp-2 text-[11px] font-medium uppercase leading-snug tracking-[0.07em] text-foreground transition-colors duration-150 hover:text-foreground/65"
+          className="mv-no-select line-clamp-2 text-[11px] font-medium uppercase leading-snug tracking-[0.07em] text-foreground transition-colors duration-150 hover:text-foreground/65"
         >
           {product.title}
         </Link>
@@ -122,7 +123,7 @@ export function ProductCard({
         aria-label={t.quickAddAria(product.title, soldOut)}
         className={cn(
           quickAddBaseClass,
-          'mv-btn-3d-light mt-3 flex h-10 w-full',
+          'mv-btn-3d-light mv-no-select mt-3 flex h-10 w-full',
         )}
       >
         {soldOut ? t.soldOut : isAdding ? t.adding : t.quickAdd}

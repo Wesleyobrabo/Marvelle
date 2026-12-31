@@ -16,6 +16,7 @@ import {
 import { TransitionPanel } from '@/components/ui/transition-panel'
 import { formatMoney, moneyFromAmount, toAmount } from '@/lib/format'
 import { localizeOptionValue } from '@/lib/i18n/catalog-pt'
+import { withLocalePath } from '@/lib/i18n/config'
 import { cn } from '@/lib/utils'
 import { CartLineItem } from './CartLineItem'
 import { useCart } from './CartProvider'
@@ -183,7 +184,7 @@ export function CartDrawer() {
           </div>
 
           <DrawerDescription className="sr-only">
-            Review the items in your bag, update quantities and continue to checkout.
+            {t.description}
           </DrawerDescription>
 
           {error && (
@@ -228,7 +229,7 @@ export function CartDrawer() {
                         {t.emptyCopy(formatMoney(moneyFromAmount(freeShippingThreshold, currency), locale))}
                       </p>
                       <Link
-                        href="/collection/all"
+                        href={withLocalePath('/collection/all', locale)}
                         onClick={closeCart}
                         className={buttonClasses({
                           className:

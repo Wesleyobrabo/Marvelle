@@ -590,21 +590,6 @@
 }
 
 /* Marvelle Brand Loader — Base Suave + Preenchimento Esquerda -> Direita (0.7x) */
-@keyframes mv-loader-glow {
-  0%,
-  54% {
-    filter: drop-shadow(0 3px 10px rgba(0, 0, 0, 0.05));
-  }
-  70%,
-  80% {
-    filter: drop-shadow(0 4px 12px rgba(255, 179, 0, 0.16));
-  }
-  94%,
-  100% {
-    filter: drop-shadow(0 3px 10px rgba(0, 0, 0, 0.05));
-  }
-}
-
 @keyframes mv-loader-sweep {
   0% {
     transform: translateX(-1850px);
@@ -643,11 +628,6 @@
   }
 }
 
-.mv-loader-svg {
-  will-change: filter;
-  animation: mv-loader-glow 3.857s cubic-bezier(0.45, 0, 0.25, 1) infinite;
-}
-
 .mv-loader-sweep {
   will-change: transform, opacity;
   animation: mv-loader-sweep 3.857s cubic-bezier(0.62, 0, 0.35, 1) infinite;
@@ -660,7 +640,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .mv-loader-svg,
   .mv-loader-sweep,
   .mv-loader-intensify {
     animation: none !important;

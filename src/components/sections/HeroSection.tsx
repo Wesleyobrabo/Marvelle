@@ -7,6 +7,7 @@ import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type TouchEve
 import { useLocale } from '@/components/i18n/LocaleProvider'
 import { buttonClasses } from '@/components/ui/button'
 import { SoftCard } from '@/components/ui/soft-card'
+import { withLocalePath } from '@/lib/i18n/config'
 import type { HeroSectionData } from '@/lib/sanity/types'
 import { cn } from '@/lib/utils'
 
@@ -98,6 +99,7 @@ export function HeroSection({ section }: { section: HeroSectionData }) {
 
   const [[activeIndex, direction], setSlide] = useState<[number, number]>([0, 1])
   const [paused, setPaused] = useState(false)
+  const [focusPaused, setFocusPaused] = useState(false)
   const touchStartX = useRef<number | null>(null)
   const tabRefs = useRef<(HTMLButtonElement | null)[]>([])
 
@@ -110,7 +112,7 @@ export function HeroSection({ section }: { section: HeroSectionData }) {
   }
 
   useEffect(() => {
-    if (paused || slides.length <= 1) return
+    if (paused || focusPaused || slides.length <= 1) return
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
 
     const timer = window.setInterval(() => {
@@ -118,7 +120,7 @@ export function HeroSection({ section }: { section: HeroSectionData }) {
     }, SLIDE_INTERVAL_MS)
 
     return () => window.clearInterval(timer)
-  }, [paused, slides.length])
+  }, [paused, focusPaused, slides.length])
 
   const handleTouchStart = (event: TouchEvent<HTMLDivElement>) => {
     touchStartX.current = event.touches[0]?.clientX ?? null
@@ -167,6 +169,7 @@ export function HeroSection({ section }: { section: HeroSectionData }) {
 
   const activeSlide = slides[activeIndex] ?? slides[0]
   const headingId = `hero-${section._key}`
+  const slidePanelId = `hero-slide-${section._key}`
 
   return (
     <section
@@ -178,10 +181,20 @@ export function HeroSection({ section }: { section: HeroSectionData }) {
         className="p-2.5 sm:p-3.5"
         onMouseEnter={() => setPaused(true)}
         onMouseLeave={() => setPaused(false)}
+        onFocus={() => setFocusPaused(true)}
+        onBlur={(event) => {
+          if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
+            setFocusPaused(false)
+          }
+        }}
         onTouchStart={handleTouchStart}
         onTouchEnd={handleTouchEnd}
       >
-        <div className="relative h-[calc(100svh-185px)] max-h-[760px] min-h-[470px] w-full overflow-hidden rounded-[20px] bg-surface sm:rounded-[22px] lg:h-[calc(100svh-160px)]">
+        <div
+          id={slidePanelId}
+          role="tabpanel"
+          className="relative h-[calc(100svh-185px)] max-h-[760px] min-h-[470px] w-full overflow-hidden rounded-[20px] bg-surface sm:rounded-[22px] lg:h-[calc(100svh-160px)]"
+        >
           <AnimatePresence initial={false} mode="sync" custom={direction}>
             <motion.div
               key={activeSlide.id}
@@ -250,7 +263,7 @@ export function HeroSection({ section }: { section: HeroSectionData }) {
                   )}
                   {activeSlide.cta && (
                     <Link
-                      href={activeSlide.cta.href}
+                      href={withLocalePath(activeSlide.cta.href, locale)}
                       className={buttonClasses({
                         variant: activeSlide.textColor === 'white' ? 'inverse' : 'outline',
                         className: cn(
@@ -288,7 +301,12 @@ export function HeroSection({ section }: { section: HeroSectionData }) {
                   role="tab"
                   tabIndex={isActive ? 0 : -1}
                   aria-selected={isActive}
-                  aria-label={`${index + 1} / ${slides.length}`}
+                  aria-controls={slidePanelId}
+                  aria-label={
+                    isEn
+                      ? `Slide ${index + 1} of ${slides.length}: ${slide.title}`
+                      : `Slide ${index + 1} de ${slides.length}: ${slide.title}`
+                  }
                   onClick={() => goToSlide(index)}
                   className="mv-no-select flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full"
                 >

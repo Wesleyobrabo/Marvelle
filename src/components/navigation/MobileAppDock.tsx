@@ -26,6 +26,7 @@ import {
 import { TransitionPanel } from '@/components/ui/transition-panel'
 import { BrandMark } from '@/components/ui/wordmark'
 import { formatMoney, moneyFromAmount, toAmount } from '@/lib/format'
+import { withLocalePath } from '@/lib/i18n/config'
 import type { EditorialBanner } from '@/lib/sanity/types'
 
 type DockTab = 'campaigns' | 'promotions'
@@ -141,7 +142,7 @@ export function MobileAppDock({
         </DrawerDescription>
 
         <div
-          className="mv-soft-dock flex h-[396px] flex-col overflow-hidden"
+          className="mv-soft-dock flex h-[408px] flex-col overflow-hidden"
           style={
             dragY > 0
               ? {
@@ -167,7 +168,11 @@ export function MobileAppDock({
                 <BrandMark className="h-[13px] w-auto text-foreground" />
               </span>
 
-              <div className="mv-soft-inset mv-no-select inline-flex items-center rounded-full p-1">
+              <div
+                role="tablist"
+                aria-label={isEn ? 'Quick dock sections' : 'Secções da dock rápida'}
+                className="mv-soft-inset mv-no-select inline-flex items-center rounded-full p-1"
+              >
                 <AnimatedBackground
                   value={tab}
                   onValueChange={(id) => {
@@ -178,15 +183,19 @@ export function MobileAppDock({
                 >
                   <button
                     type="button"
+                    role="tab"
+                    aria-selected={tab === 'campaigns'}
                     data-id="campaigns"
-                    className="mv-no-select h-7 whitespace-nowrap rounded-full px-3 text-[10px] font-medium uppercase tracking-[0.09em] text-foreground/70 transition-colors duration-150 data-[checked=true]:text-background"
+                    className="mv-no-select h-10 whitespace-nowrap rounded-full px-3.5 text-[10px] font-medium uppercase tracking-[0.09em] text-foreground/70 transition-colors duration-150 data-[checked=true]:text-background"
                   >
                     {isEn ? 'Campaigns' : 'Campanhas'}
                   </button>
                   <button
                     type="button"
+                    role="tab"
+                    aria-selected={tab === 'promotions'}
                     data-id="promotions"
-                    className="mv-no-select h-7 whitespace-nowrap rounded-full px-3 text-[10px] font-medium uppercase tracking-[0.09em] text-foreground/70 transition-colors duration-150 data-[checked=true]:text-background"
+                    className="mv-no-select h-10 whitespace-nowrap rounded-full px-3.5 text-[10px] font-medium uppercase tracking-[0.09em] text-foreground/70 transition-colors duration-150 data-[checked=true]:text-background"
                   >
                     {isEn ? 'Promotions' : 'Vantagens'}
                   </button>
@@ -195,7 +204,7 @@ export function MobileAppDock({
 
               <DrawerClose
                 aria-label={dict.nav.closeQuickDockAria}
-                className="mv-soft-raised-sm mv-soft-press flex size-8 shrink-0 items-center justify-center rounded-full text-foreground"
+                className="mv-soft-raised-sm mv-soft-press mv-no-select flex size-10 shrink-0 items-center justify-center rounded-full text-foreground"
               >
                 <X aria-hidden="true" className="size-4" strokeWidth={1.6} />
               </DrawerClose>
@@ -218,7 +227,7 @@ export function MobileAppDock({
                     {campaigns.map((campaign) => (
                       <Link
                         key={campaign.title}
-                        href={campaign.href}
+                        href={withLocalePath(campaign.href, locale)}
                         onClick={() => onOpenChange(false)}
                         className="mv-soft-raised mv-soft-press block w-[224px] shrink-0 snap-start rounded-[24px] p-2"
                       >
@@ -272,7 +281,7 @@ export function MobileAppDock({
                         : 'Duas amostras gratuitas em cada encomenda'}
                   </p>
                   <Link
-                    href="/collection/all"
+                    href={withLocalePath('/collection/all', locale)}
                     onClick={() => onOpenChange(false)}
                     className="shrink-0 text-[10px] font-medium uppercase tracking-[0.08em] text-foreground underline underline-offset-4 active:opacity-60"
                   >
@@ -318,7 +327,7 @@ export function MobileAppDock({
 
                 <div className="grid shrink-0 grid-cols-2 gap-3 pt-3">
                   <Link
-                    href="/collection/new"
+                    href={withLocalePath('/collection/new', locale)}
                     onClick={() => onOpenChange(false)}
                     className="mv-soft-raised-sm mv-soft-press flex items-center justify-between rounded-full px-4 py-2.5 text-[10px] font-medium uppercase tracking-[0.09em] text-foreground"
                   >
@@ -330,7 +339,7 @@ export function MobileAppDock({
                     />
                   </Link>
                   <Link
-                    href="/collection/best-sellers"
+                    href={withLocalePath('/collection/best-sellers', locale)}
                     onClick={() => onOpenChange(false)}
                     className="mv-soft-raised-sm mv-soft-press flex items-center justify-between rounded-full px-4 py-2.5 text-[10px] font-medium uppercase tracking-[0.09em] text-foreground"
                   >
@@ -350,7 +359,7 @@ export function MobileAppDock({
           <div className="shrink-0 border-t border-black/[0.06] bg-[#ffffff] px-4 pb-4 pt-3.5">
             <div className="flex items-center gap-2.5">
               <Link
-                href={isSignedIn ? '/account' : '/sign-in'}
+                href={isSignedIn ? withLocalePath('/account', locale) : '/sign-in'}
                 onClick={() => onOpenChange(false)}
                 className="mv-btn-3d-dark mv-no-select flex h-[50px] min-w-0 flex-1 items-center justify-between gap-2 rounded-full pl-2 pr-4"
               >

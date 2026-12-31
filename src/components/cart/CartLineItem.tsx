@@ -6,6 +6,7 @@ import Link from 'next/link'
 import { useLocale } from '@/components/i18n/LocaleProvider'
 import { formatMoney } from '@/lib/format'
 import { localizeOptionValue } from '@/lib/i18n/catalog-pt'
+import { withLocalePath } from '@/lib/i18n/config'
 import type { CartLine } from '@/lib/shopify/types'
 import { cn } from '@/lib/utils'
 
@@ -37,7 +38,7 @@ export function CartLineItem({
   const options = merchandise.selectedOptions
     .map((option) => localizeOptionValue(option.value, locale))
     .join(' · ')
-  const productHref = `/product/${merchandise.product.handle}`
+  const productHref = withLocalePath(`/product/${merchandise.product.handle}`, locale)
   const isSingle = line.quantity <= 1
 
   return (

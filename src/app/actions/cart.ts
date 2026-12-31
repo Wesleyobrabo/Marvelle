@@ -31,6 +31,12 @@ const MAX_QUANTITY = 10
 const MAX_MOCK_LINES = 25
 const MAX_MOCK_COOKIE_BYTES = 3500
 const CART_RATE_LIMIT = { limit: 30, windowMs: 60 * 1000 }
+const EXPIRED_CART_PATTERN = /does not exist|not found|invalid.*cart|expired/i
+
+function isExpiredCartError(error: unknown): boolean {
+  const msg = error instanceof Error ? error.message : ''
+  return EXPIRED_CART_PATTERN.test(msg)
+}
 
 const COOKIE_OPTIONS = {
   httpOnly: true,
@@ -264,9 +270,7 @@ export async function addToCartAction(input: {
       try {
         cart = await cartLinesAdd(cartId, lines, locale)
       } catch (addError) {
-        const msg = addError instanceof Error ? addError.message : ''
-        const isExpiredCart = /does not exist|not found|invalid.*cart|expired/i.test(msg)
-        if (!isExpiredCart) {
+        if (!isExpiredCartError(addError)) {
           throw addError
         }
         // Only recreate when the stored cart itself expired or was completed.
@@ -317,16 +321,20 @@ export async function updateCartLineAction(input: {
     return { cart: resolveMockCart(stored, locale), error: null }
   }
 
-  try {
-    const cookieStore = await cookies()
-    const cartId = cookieStore.get(CART_COOKIE)?.value
-    if (!cartId) {
-      return { cart: null, error: dict.bagExpired }
-    }
+  const cookieStore = await cookies()
+  const cartId = cookieStore.get(CART_COOKIE)?.value
+  if (!cartId) {
+    return { cart: null, error: dict.bagExpired }
+  }
 
+  try {
     const cart = await cartLinesUpdate(cartId, [{ id: lineId, quantity }], locale)
     return { cart, error: null }
   } catch (error) {
+    if (isExpiredCartError(error)) {
+      cookieStore.delete(CART_COOKIE)
+      return { cart: null, error: dict.bagExpired }
+    }
     console.error('[cart] updateCartLineAction failed:', error)
     return { cart: null, error: dict.genericError }
   }
@@ -358,14 +366,18 @@ export async function removeCartLineAction(input: { lineId: string }): Promise<C
     return { cart: resolveMockCart(nextCart, locale), error: null }
   }
 
-  try {
-    const cookieStore = await cookies()
-    const cartId = cookieStore.get(CART_COOKIE)?.value
-    if (!cartId) return { cart: null, error: null }
+  const cookieStore = await cookies()
+  const cartId = cookieStore.get(CART_COOKIE)?.value
+  if (!cartId) return { cart: null, error: null }
 
+  try {
     const cart = await cartLinesRemove(cartId, [lineId], locale)
     return { cart, error: null }
   } catch (error) {
+    if (isExpiredCartError(error)) {
+      cookieStore.delete(CART_COOKIE)
+      return { cart: null, error: null }
+    }
     console.error('[cart] removeCartLineAction failed:', error)
     return { cart: null, error: dict.genericError }
   }
@@ -407,8 +419,7 @@ export async function clearCartAction(): Promise<CartResult> {
     )
     return { cart, error: null }
   } catch (error) {
-    const msg = error instanceof Error ? error.message : ''
-    if (/does not exist|not found|invalid.*cart|expired/i.test(msg)) {
+    if (isExpiredCartError(error)) {
       cookieStore.delete(CART_COOKIE)
       return { cart: null, error: null }
     }

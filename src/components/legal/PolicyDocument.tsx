@@ -1,6 +1,6 @@
 import { ExternalLink, Plus } from 'lucide-react'
 import Link from 'next/link'
-import { DEFAULT_LOCALE, type Locale } from '@/lib/i18n/config'
+import { DEFAULT_LOCALE, withLocalePath, type Locale } from '@/lib/i18n/config'
 import {
   LEGAL_ENTITY,
   type PolicyBlock,
@@ -279,14 +279,14 @@ export function PolicyDocument({
               {companions.map((companion) => (
                 <Link
                   key={companion.href}
-                  href={companion.href}
+                  href={withLocalePath(companion.href, locale)}
                   className="inline-flex min-h-11 items-center text-sm font-medium text-foreground underline underline-offset-4 transition-colors duration-150 ease-editorial hover:text-foreground/60"
                 >
                   {companion.label}
                 </Link>
               ))}
               <Link
-                href="/client-care"
+                href={withLocalePath('/client-care', locale)}
                 className="inline-flex min-h-11 items-center text-sm font-medium text-foreground underline underline-offset-4 transition-colors duration-150 ease-editorial hover:text-foreground/60"
               >
                 {clientCareLabel}

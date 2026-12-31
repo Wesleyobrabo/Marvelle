@@ -17,6 +17,7 @@ import {
 } from '@/components/ui/drawer'
 import { TransitionPanel } from '@/components/ui/transition-panel'
 import { formatMoney } from '@/lib/format'
+import { withLocalePath } from '@/lib/i18n/config'
 import type { MobileMenuItem } from '@/lib/sanity/types'
 
 const SECONDARY_PILL_CLASS =
@@ -93,7 +94,7 @@ export function MobileThumbDrawer({
           aria-hidden="true"
           className="mx-auto mt-2.5 h-1 w-10 shrink-0 rounded-full bg-foreground/20"
         />
-        <div className="flex h-12 shrink-0 items-center justify-between gap-2 border-b border-black/[0.06] px-4">
+        <div className="flex h-14 shrink-0 items-center justify-between gap-2 border-b border-black/[0.06] px-4">
           <div className="flex min-w-0 items-center gap-2.5">
             {activeItem ? (
               <>
@@ -101,7 +102,7 @@ export function MobileThumbDrawer({
                   type="button"
                   aria-label={dict.common.back}
                   onClick={() => setActiveItem(null)}
-                  className="mv-soft-raised-sm mv-soft-press flex size-8 shrink-0 items-center justify-center rounded-full text-foreground"
+                  className="mv-soft-raised-sm mv-soft-press mv-no-select flex size-10 shrink-0 items-center justify-center rounded-full text-foreground"
                 >
                   <ChevronLeft aria-hidden="true" className="size-4" strokeWidth={1.6} />
                 </button>
@@ -118,7 +119,7 @@ export function MobileThumbDrawer({
           </div>
           <DrawerClose
             aria-label={dict.common.close}
-            className="mv-soft-raised-sm mv-soft-press flex size-8 shrink-0 items-center justify-center rounded-full text-foreground"
+            className="mv-soft-raised-sm mv-soft-press mv-no-select flex size-10 shrink-0 items-center justify-center rounded-full text-foreground"
           >
             <X aria-hidden="true" className="size-4" strokeWidth={1.6} />
           </DrawerClose>
@@ -180,7 +181,7 @@ export function MobileThumbDrawer({
                         </button>
                       ) : (
                         <Link
-                          href={item.href ?? '/collection/all'}
+                          href={withLocalePath(item.href ?? '/collection/all', locale)}
                           onClick={close}
                           className="mv-soft-raised-sm mv-soft-press flex min-h-[60px] w-full items-center gap-3.5 rounded-[20px] px-2.5 py-2 text-foreground"
                         >
@@ -196,7 +197,7 @@ export function MobileThumbDrawer({
                 <LanguageSwitcher variant="mobile" />
                 <div className="grid grid-cols-2 gap-3">
                   <Link
-                    href="/account"
+                    href={withLocalePath('/account', locale)}
                     onClick={close}
                     className="mv-soft-raised-sm mv-soft-press flex h-11 items-center justify-between rounded-full px-4 text-[10px] font-medium uppercase tracking-[0.09em] text-foreground"
                   >
@@ -208,7 +209,7 @@ export function MobileThumbDrawer({
                     />
                   </Link>
                   <Link
-                    href="/client-care"
+                    href={withLocalePath('/client-care', locale)}
                     onClick={close}
                     className="mv-soft-raised-sm mv-soft-press flex h-11 items-center justify-between rounded-full px-4 text-[10px] font-medium uppercase tracking-[0.09em] text-foreground"
                   >
@@ -251,7 +252,7 @@ export function MobileThumbDrawer({
                   collection?.products.map((product) => (
                     <li key={product.id}>
                       <Link
-                        href={`/product/${product.handle}`}
+                        href={withLocalePath(`/product/${product.handle}`, locale)}
                         onClick={close}
                         className="mv-soft-raised-sm mv-soft-press flex min-h-[66px] items-center gap-3.5 rounded-[20px] px-2.5 py-2 text-foreground"
                       >
@@ -306,11 +307,12 @@ export function MobileThumbDrawer({
             </button>
             <DrawerClose className={SECONDARY_PILL_CLASS}>{dict.common.close}</DrawerClose>
             <Link
-              href={
+              href={withLocalePath(
                 activeItem.collectionHandle
                   ? `/collection/${activeItem.collectionHandle}`
-                  : (activeItem.href ?? '/collection/all')
-              }
+                  : (activeItem.href ?? '/collection/all'),
+                locale,
+              )}
               onClick={close}
               className={PRIMARY_PILL_CLASS}
             >
@@ -320,7 +322,11 @@ export function MobileThumbDrawer({
         ) : (
           <div className="grid shrink-0 grid-cols-2 gap-3 border-t border-black/[0.06] bg-[#ffffff] px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3.5">
             <DrawerClose className={SECONDARY_PILL_CLASS}>{dict.common.close}</DrawerClose>
-            <Link href="/collection/all" onClick={close} className={PRIMARY_PILL_CLASS}>
+            <Link
+              href={withLocalePath('/collection/all', locale)}
+              onClick={close}
+              className={PRIMARY_PILL_CLASS}
+            >
               {dict.common.viewAllTitle}
             </Link>
           </div>

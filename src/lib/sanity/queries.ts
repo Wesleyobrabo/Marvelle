@@ -5,7 +5,6 @@ import { isSanityConfigured, sanityFetch, withSanityImageParams } from './client
 import {
   getMockHomeSections,
   getMockSiteSettings,
-  mockHomeSections,
   mockSiteSettings,
 } from './mock'
 import type {

@@ -10,6 +10,7 @@ import {
   subscribeDockNotifications,
   type DockNotification,
 } from '@/lib/dock-notify'
+import { withLocalePath } from '@/lib/i18n/config'
 import { cn } from '@/lib/utils'
 import { useOverlays } from './OverlayProvider'
 
@@ -29,8 +30,10 @@ export function MobileThumbBar() {
   const { openSearch, openMenu, isDockOpen, openDock } = useOverlays()
   const { locale, dict } = useLocale()
   const isEn = locale === 'en'
-  const shopActive = pathname.startsWith('/collection')
-  const bagActive = isCartOpen || pathname === '/cart'
+  const collectionPrefix = withLocalePath('/collection', locale)
+  const cartPath = withLocalePath('/cart', locale)
+  const shopActive = pathname.startsWith('/collection') || pathname.startsWith(collectionPrefix)
+  const bagActive = isCartOpen || pathname === '/cart' || pathname === cartPath
   const touchStart = useRef<{ x: number; y: number } | null>(null)
   const suppressClickUntil = useRef(0)
   const notifTimerRef = useRef<number | null>(null)
@@ -128,7 +131,7 @@ export function MobileThumbBar() {
       const action = notification.action
       dismissNotification()
       if (action === 'cart') openCart()
-      else if (action === 'account') router.push('/account')
+      else if (action === 'account') router.push(withLocalePath('/account', locale))
       return
     }
     handleOpenDock()
@@ -148,6 +151,7 @@ export function MobileThumbBar() {
       {/* Expandable AMOLED pill: shows DESLIZE until first interaction, or expands for notifications and retracts cleanly */}
       <div
         aria-live="polite"
+        inert={!showTopPill || undefined}
         className={cn(
           'relative z-10 -mb-1 flex w-full max-w-[460px] justify-center overflow-hidden transition-all duration-300 ease-editorial',
           showTopPill
@@ -237,7 +241,7 @@ export function MobileThumbBar() {
             <span>{dict.nav.search}</span>
           </button>
           <Link
-            href="/collection/all"
+            href={withLocalePath('/collection/all', locale)}
             className={shopActive ? activePillClass : pillCellClass}
           >
             {shopActive && (

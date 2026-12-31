@@ -10,6 +10,7 @@ import { MarvelleLoader } from '@/components/ui/marvelle-loader'
 import { SoftCard } from '@/components/ui/soft-card'
 import { formatMoney, moneyFromAmount, toAmount } from '@/lib/format'
 import { localizeOptionValue } from '@/lib/i18n/catalog-pt'
+import { withLocalePath } from '@/lib/i18n/config'
 
 const MAX_QUANTITY = 10
 const FLAT_SHIPPING = 8
@@ -106,7 +107,7 @@ export function CartPageView() {
               {t.demoOrderCopy}
             </p>
             <Link
-              href="/collection/all"
+              href={withLocalePath('/collection/all', locale)}
               className={buttonClasses({ className: 'mv-no-select mt-1 h-12 rounded-full px-8' })}
             >
               {t.continueShopping}
@@ -124,7 +125,7 @@ export function CartPageView() {
               {t.emptyCopy(formatMoney(moneyFromAmount(freeShippingThreshold, currency), locale))}
             </p>
             <Link
-              href="/collection/all"
+              href={withLocalePath('/collection/all', locale)}
               className={buttonClasses({ className: 'mv-no-select mt-1 h-12 rounded-full px-8' })}
             >
               {t.exploreCollection}
@@ -288,7 +289,7 @@ export function CartPageView() {
                 </a>
               ) : (
                 <Link
-                  href="/collection/all"
+                  href={withLocalePath('/collection/all', locale)}
                   className={buttonClasses({ className: 'mv-no-select h-12 w-full rounded-full' })}
                 >
                   {t.continueShopping}

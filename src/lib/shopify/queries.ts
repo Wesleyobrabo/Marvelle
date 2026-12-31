@@ -181,6 +181,10 @@ query SitemapCollections($first: Int!, $after: String) {
 
 export type ProductSortKey = 'BEST_SELLING' | 'CREATED_AT' | 'PRICE' | 'TITLE' | 'RELEVANCE'
 
+function shouldFallbackToMockOnError(): boolean {
+  return !(isShopifyConfigured() && process.env.NODE_ENV === 'production')
+}
+
 type RawCollection = {
   id: string
   handle: string
@@ -206,6 +210,10 @@ export async function getProducts(
     })
     return data.products.nodes.map((node) => localizeProduct(normalizeProduct(node), locale))
   } catch (error) {
+    if (!shouldFallbackToMockOnError()) {
+      console.error('[shopify] getProducts failed in production — returning empty list.', error)
+      return []
+    }
     console.error('[shopify] getProducts failed — falling back to the mock catalog.', error)
     return getMockProducts(first).map((product) => localizeProduct(product, locale))
   }
@@ -254,6 +262,13 @@ const getCollectionByHandleCached = cache(
 
       return null
     } catch (error) {
+      if (!shouldFallbackToMockOnError()) {
+        console.error(
+          `[shopify] getCollectionByHandle("${handle}") failed in production — returning null.`,
+          error,
+        )
+        return null
+      }
       console.error(
         `[shopify] getCollectionByHandle("${handle}") failed — falling back to the mock catalog.`,
         error,
@@ -288,6 +303,13 @@ export const getProductByHandle = cache(
       })
       return data.product ? localizeProduct(normalizeProduct(data.product), locale) : null
     } catch (error) {
+      if (!shouldFallbackToMockOnError()) {
+        console.error(
+          `[shopify] getProductByHandle("${handle}") failed in production — returning null.`,
+          error,
+        )
+        return null
+      }
       console.error(
         `[shopify] getProductByHandle("${handle}") failed — falling back to the mock catalog.`,
         error,
@@ -321,6 +343,10 @@ export async function searchProducts(
       .slice(0, limit)
       .map((node) => localizeProduct(normalizeProduct(node), locale))
   } catch (error) {
+    if (!shouldFallbackToMockOnError()) {
+      console.error('[shopify] searchProducts failed in production — returning empty list.', error)
+      return []
+    }
     console.error('[shopify] searchProducts failed — falling back to the mock catalog.', error)
     return searchMockProducts(normalized, limit, locale)
   }
@@ -385,6 +411,13 @@ export async function getAllProductSitemapEntries(): Promise<SitemapEntry[]> {
 
     return entries
   } catch (error) {
+    if (!shouldFallbackToMockOnError()) {
+      console.error(
+        '[shopify] getAllProductSitemapEntries failed in production — returning empty list.',
+        error,
+      )
+      return []
+    }
     console.error(
       '[shopify] getAllProductSitemapEntries failed — falling back to mock handles.',
       error,
@@ -424,6 +457,13 @@ export async function getAllCollectionSitemapEntries(): Promise<SitemapEntry[]> 
 
     return entries
   } catch (error) {
+    if (!shouldFallbackToMockOnError()) {
+      console.error(
+        '[shopify] getAllCollectionSitemapEntries failed in production — returning empty list.',
+        error,
+      )
+      return []
+    }
     console.error(
       '[shopify] getAllCollectionSitemapEntries failed — falling back to mock handles.',
       error,

@@ -23,6 +23,7 @@ import { buttonClasses } from '@/components/ui/button'
 import { MarvelleLoader } from '@/components/ui/marvelle-loader'
 import { formatMoney, moneyFromAmount } from '@/lib/format'
 import { notifyDock } from '@/lib/dock-notify'
+import { withLocalePath } from '@/lib/i18n/config'
 import type { CustomerAccountData } from '@/lib/shopify/customer'
 import type { Product } from '@/lib/shopify/types'
 import { cn } from '@/lib/utils'
@@ -310,13 +311,13 @@ export function AccountView({
 
             <SignIn
               routing="path"
-              path="/account"
+              path={withLocalePath('/account', locale)}
               signUpUrl="/sign-up"
-              forceRedirectUrl="/account"
+              forceRedirectUrl={withLocalePath('/account', locale)}
             />
 
             <Link
-              href="/client-care#shipping-returns"
+              href={withLocalePath('/client-care#shipping-returns', locale)}
               className={buttonClasses({
                 variant: 'outline',
                 className: 'rounded-full px-6',
@@ -518,9 +519,9 @@ export function AccountView({
 
                             {order.lineItems.length > 0 && (
                               <ul className="mt-3 space-y-1 border-t border-black/[0.06] pt-2.5 text-xs text-foreground">
-                                {order.lineItems.map((item, idx) => (
+                                {order.lineItems.map((item) => (
                                   <li
-                                    key={`${order.id}-item-${idx}`}
+                                    key={`${order.id}-${item.title}-${item.variantTitle ?? ''}`}
                                     className="flex items-baseline justify-between gap-2"
                                   >
                                     <span className="truncate">
@@ -592,13 +593,13 @@ export function AccountView({
 
                       <div className="mt-5 flex flex-wrap gap-2.5">
                         <Link
-                          href="/collection/all"
+                          href={withLocalePath('/collection/all', locale)}
                           className={buttonClasses({ size: 'sm', className: 'mv-no-select px-5' })}
                         >
                           {isEn ? 'Explore collection' : 'Explorar loja'}
                         </Link>
                         <Link
-                          href="/client-care#shipping-returns"
+                          href={withLocalePath('/client-care#shipping-returns', locale)}
                           className={buttonClasses({
                             variant: 'outline',
                             size: 'sm',
@@ -651,13 +652,13 @@ export function AccountView({
 
                       <div className="mt-5 flex flex-wrap gap-2.5">
                         <Link
-                          href="/collection/all"
+                          href={withLocalePath('/collection/all', locale)}
                           className={buttonClasses({ size: 'sm', className: 'px-5' })}
                         >
                           {isEn ? 'Explore collection' : 'Explorar loja'}
                         </Link>
                         <Link
-                          href="/client-care#shipping-returns"
+                          href={withLocalePath('/client-care#shipping-returns', locale)}
                           className={buttonClasses({
                             variant: 'outline',
                             size: 'sm',
@@ -720,8 +721,8 @@ export function AccountView({
 
                             {lines.length > 0 && (
                               <div className="mt-2 space-y-0.5 text-xs leading-relaxed text-muted-foreground">
-                                {lines.map((line, idx) => (
-                                  <p key={`${address.id}-line-${idx}`}>{line}</p>
+                                {lines.map((line) => (
+                                  <p key={`${address.id}-${line}`}>{line}</p>
                                 ))}
                               </div>
                             )}
@@ -785,7 +786,7 @@ export function AccountView({
                             className="flex items-center gap-3 rounded-[20px] border border-black/[0.06] bg-[#ffffff] p-2.5 shadow-[4px_4px_10px_#d8d8d8,-4px_-4px_10px_#ffffff]"
                           >
                             <Link
-                              href={`/product/${product.handle}`}
+                              href={withLocalePath(`/product/${product.handle}`, locale)}
                               className="relative size-14 shrink-0 overflow-hidden rounded-[14px] bg-surface"
                             >
                               {product.featuredImage && (
@@ -801,7 +802,7 @@ export function AccountView({
 
                             <div className="min-w-0 flex-1">
                               <Link
-                                href={`/product/${product.handle}`}
+                                href={withLocalePath(`/product/${product.handle}`, locale)}
                                 className="block truncate text-xs font-semibold uppercase tracking-[0.06em] text-foreground hover:opacity-70"
                               >
                                 {product.title}
@@ -910,7 +911,7 @@ export function AccountView({
 
                   <div className="flex flex-wrap gap-2.5 pt-1">
                     <Link
-                      href="/client-care"
+                      href={withLocalePath('/client-care', locale)}
                       className={buttonClasses({
                         variant: 'outline',
                         size: 'sm',
@@ -1044,7 +1045,7 @@ export function AccountView({
                           </span>
                           <div className="min-w-0 flex-1">
                             <Link
-                              href={`/product/${product.handle}`}
+                              href={withLocalePath(`/product/${product.handle}`, locale)}
                               className="block truncate text-xs font-semibold uppercase tracking-[0.06em] text-foreground hover:opacity-70"
                             >
                               {product.title}
@@ -1117,7 +1118,7 @@ export function AccountView({
                 </div>
                 <button
                   type="button"
-                  onClick={() => void signOut({ redirectUrl: '/' })}
+                  onClick={() => void signOut({ redirectUrl: withLocalePath('/', locale) })}
                   className={buttonClasses({
                     variant: 'outline',
                     size: 'sm',
@@ -1132,7 +1133,7 @@ export function AccountView({
               <div className="flex w-full justify-center">
                 <UserProfile
                   routing="path"
-                  path="/account"
+                  path={withLocalePath('/account', locale)}
                   appearance={{
                     elements: {
                       rootBox: 'w-full max-w-full',

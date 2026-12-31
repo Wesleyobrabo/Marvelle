@@ -16,6 +16,7 @@ import {
 import { AnimatedBackground } from '@/components/ui/animated-background'
 import { buttonClasses } from '@/components/ui/button'
 import { formatMoney, moneyFromAmount } from '@/lib/format'
+import { withLocalePath } from '@/lib/i18n/config'
 import type { Product } from '@/lib/shopify/types'
 import { cn } from '@/lib/utils'
 
@@ -94,15 +95,15 @@ export function ProductPurchasePanel({
     compareAtPrice !== null && Number(compareAtPrice.amount) > Number(price.amount)
   const currency = price.currencyCode
   const thresholdMoney = moneyFromAmount(freeShippingThreshold, currency)
+  const totalPrice =
+    quantity > 1 ? moneyFromAmount(Number(price.amount) * quantity, currency) : price
 
   const isOptionValueAvailable = (optionName: string, value: string) =>
     product.variants.some(
       (variant) =>
         variant.availableForSale &&
-        variant.selectedOptions.every((option) =>
-          option.name === optionName
-            ? option.value === value
-            : selectedOptions[option.name] === option.value,
+        variant.selectedOptions.some(
+          (option) => option.name === optionName && option.value === value,
         ),
     )
 
@@ -247,13 +248,13 @@ export function ProductPurchasePanel({
                 onClick={() => setQuantity((current) => Math.max(MIN_QUANTITY, current - 1))}
                 disabled={soldOut || quantity <= MIN_QUANTITY}
                 aria-label={dict.cart.decreaseQty}
-                className="mv-soft-raised-sm mv-no-select flex size-9 items-center justify-center rounded-full text-foreground transition-transform duration-150 ease-editorial active:scale-95 disabled:cursor-not-allowed disabled:opacity-35"
+                className="mv-soft-raised-sm mv-no-select flex size-10 items-center justify-center rounded-full text-foreground transition-transform duration-150 ease-editorial active:scale-95 disabled:cursor-not-allowed disabled:opacity-35"
               >
                 <Minus aria-hidden="true" className="size-3.5" strokeWidth={1.6} />
               </button>
               <span
                 aria-live="polite"
-                className="flex h-9 w-9 items-center justify-center text-xs font-semibold tabular-nums text-foreground"
+                className="flex h-10 w-9 items-center justify-center text-xs font-semibold tabular-nums text-foreground"
               >
                 {quantity}
               </span>
@@ -262,7 +263,7 @@ export function ProductPurchasePanel({
                 onClick={() => setQuantity((current) => Math.min(MAX_QUANTITY, current + 1))}
                 disabled={soldOut || quantity >= MAX_QUANTITY}
                 aria-label={dict.cart.increaseQty}
-                className="mv-soft-raised-sm mv-no-select flex size-9 items-center justify-center rounded-full text-foreground transition-transform duration-150 ease-editorial active:scale-95 disabled:cursor-not-allowed disabled:opacity-35"
+                className="mv-soft-raised-sm mv-no-select flex size-10 items-center justify-center rounded-full text-foreground transition-transform duration-150 ease-editorial active:scale-95 disabled:cursor-not-allowed disabled:opacity-35"
               >
                 <Plus aria-hidden="true" className="size-3.5" strokeWidth={1.6} />
               </button>
@@ -339,7 +340,7 @@ export function ProductPurchasePanel({
       >
         <div className="flex items-center gap-2">
           <Link
-            href={backHref}
+            href={withLocalePath(backHref, locale)}
             aria-label={dict.common.back}
             className="mv-btn-3d-light mv-no-select flex size-10 shrink-0 items-center justify-center rounded-full"
           >
@@ -384,7 +385,11 @@ export function ProductPurchasePanel({
               quickOption ? 'min-w-[132px]' : 'flex-1',
             )}
           >
-            {soldOut ? t.soldOut : isAdding ? t.adding : t.addWithPrice(formatMoney(price, locale))}
+            {soldOut
+              ? t.soldOut
+              : isAdding
+                ? t.adding
+                : t.addWithPrice(formatMoney(totalPrice, locale))}
           </button>
         </div>
       </div>

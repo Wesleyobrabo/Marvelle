@@ -112,7 +112,7 @@ async function fetchReviewCount({
 
   try {
     const res = await fetch(`${JUDGEME_API_BASE}/reviews/count?${params.toString()}`, {
-      next: { revalidate: 60 },
+      next: { revalidate: 300 },
       signal: AbortSignal.timeout(8000),
     })
     if (!res.ok) return null
@@ -149,7 +149,7 @@ const fetchProductReviewsCached = cache(
 
       const [res, totalCountRemote, count1, count2, count3, count4, count5] = await Promise.all([
         fetch(`${JUDGEME_API_BASE}/reviews?${params.toString()}`, {
-          next: { revalidate: 60 },
+          next: { revalidate: 300 },
           signal: AbortSignal.timeout(8000),
         }),
         fetchReviewCount({ apiToken, shopDomain, productId: internalId }),
@@ -242,15 +242,15 @@ const fetchProductReviewsCached = cache(
   },
 )
 
-export const getProductReviews = cache(
-  async ({
-    productId,
-    handle,
-  }: {
-    productId: string
-    handle: string
-  }): Promise<ProductReviewsSummary> => fetchProductReviewsCached(productId, handle),
-)
+export function getProductReviews({
+  productId,
+  handle,
+}: {
+  productId: string
+  handle: string
+}): Promise<ProductReviewsSummary> {
+  return fetchProductReviewsCached(productId, handle)
+}
 
 export async function submitProductReview(input: {
   productId: string
@@ -291,8 +291,7 @@ export async function submitProductReview(input: {
     })
 
     if (!res.ok) {
-      const txt = await res.text()
-      console.error('[judgeme] submitProductReview failed:', res.status, txt.slice(0, 200))
+      console.error('[judgeme] submitProductReview failed:', res.status)
       return { ok: false, error: 'Could not submit review right now.' }
     }
 
