@@ -502,11 +502,55 @@ const SEARCH_SYNONYM_GROUPS: readonly (readonly string[])[] = [
   ['labios', 'lips'],
   ['cabelo', 'hair'],
   ['maquilhagem', 'makeup'],
+  ['oleo', 'oil'],
+  ['limpeza', 'cleanser'],
+  ['mascara', 'mask'],
+  ['creme', 'cream'],
 ]
 
 const NORMALIZED_SYNONYM_GROUPS: string[][] = SEARCH_SYNONYM_GROUPS.map((group) =>
   Array.from(new Set(group.map((phrase) => normalizeSearchText(phrase)).filter(Boolean))),
 )
+
+/**
+ * Produces normalized (accent-free) and PT<->EN synonym fallback queries for
+ * Shopify Storefront predictiveSearch when the raw query returns 0 hits
+ * (e.g. "Sérum" -> "serum", "Batom" -> "lipstick", "Máscara capilar" -> "hair mask").
+ */
+export function buildShopifySearchFallbacks(query: string): string[] {
+  const rawLower = query.trim().toLowerCase()
+  const normalized = normalizeSearchText(query)
+  if (!normalized) return []
+
+  const candidates: string[] = []
+  const seen = new Set<string>([rawLower])
+
+  const addCandidate = (value: string) => {
+    const trimmed = value.trim()
+    if (!trimmed) return
+    const key = trimmed.toLowerCase()
+    if (seen.has(key)) return
+    seen.add(key)
+    candidates.push(trimmed)
+  }
+
+  if (normalized !== rawLower) {
+    addCandidate(normalized)
+  }
+
+  for (const group of NORMALIZED_SYNONYM_GROUPS) {
+    const matched = group.find((phrase) => normalized.includes(phrase))
+    if (!matched) continue
+    for (const alias of group) {
+      if (alias === matched) continue
+      const replaced = normalized.replace(matched, alias).trim()
+      addCandidate(replaced)
+      addCandidate(alias)
+    }
+  }
+
+  return candidates.slice(0, 3)
+}
 
 function expandSearchSynonyms(normalizedText: string): string {
   if (!normalizedText) return ''

@@ -1,6 +1,10 @@
+'use client'
+
 import { ArrowUpRight } from 'lucide-react'
 import Image from 'next/image'
 import Link from 'next/link'
+import { useLocale } from '@/components/i18n/LocaleProvider'
+import { withLocalePath } from '@/lib/i18n/config'
 import type { NavItem } from '@/lib/sanity/types'
 
 type MegaMenuProps = {
@@ -11,6 +15,8 @@ type MegaMenuProps = {
 
 /** Full-width desktop mega menu: link columns + two 4:5 editorial banners. */
 export function MegaMenu({ item, onNavigate, onMouseEnter }: MegaMenuProps) {
+  const { locale } = useLocale()
+
   return (
     <div
       id="mega-menu"
@@ -29,7 +35,7 @@ export function MegaMenu({ item, onNavigate, onMouseEnter }: MegaMenuProps) {
                 {column.links.map((link) => (
                   <li key={`${column.title}-${link.href}`}>
                     <Link
-                      href={link.href}
+                      href={withLocalePath(link.href, locale)}
                       onClick={onNavigate}
                       className="inline-flex h-10 w-full items-center rounded-full px-3 text-[13px] text-foreground transition-colors duration-150 hover:bg-black/[0.05]"
                     >
@@ -46,7 +52,7 @@ export function MegaMenu({ item, onNavigate, onMouseEnter }: MegaMenuProps) {
           {item.banners.slice(0, 2).map((banner) => (
             <Link
               key={banner.title}
-              href={banner.href}
+              href={withLocalePath(banner.href, locale)}
               onClick={onNavigate}
               className="mv-soft-raised mv-soft-press group flex flex-col gap-3 rounded-[26px] p-2.5"
             >

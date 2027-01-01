@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { searchMockProducts } from '@/lib/shopify/mock'
+import { buildShopifySearchFallbacks, searchMockProducts } from '@/lib/shopify/mock'
 
 describe('searchMockProducts', () => {
   it('matches popular PT-PT search terms', () => {
@@ -48,5 +48,14 @@ describe('searchMockProducts', () => {
   it('respects the result limit', () => {
     const results = searchMockProducts('skincare', 2, 'en')
     expect(results).toHaveLength(2)
+  })
+})
+
+describe('buildShopifySearchFallbacks', () => {
+  it('generates accent-stripped and PT->EN fallbacks for live Shopify search', () => {
+    expect(buildShopifySearchFallbacks('Sérum')).toContain('serum')
+    expect(buildShopifySearchFallbacks('Batom')).toContain('lipstick')
+    expect(buildShopifySearchFallbacks('Máscara capilar')).toContain('hair mask')
+    expect(buildShopifySearchFallbacks('Creme de noite')).toContain('night cream')
   })
 })

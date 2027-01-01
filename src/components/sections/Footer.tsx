@@ -2,20 +2,20 @@ import Link from 'next/link'
 import { LanguageSwitcher } from '@/components/i18n/LanguageSwitcher'
 import { CookiePreferencesButton } from '@/components/legal/CookieConsent'
 import { Wordmark } from '@/components/ui/wordmark'
-import { DEFAULT_LOCALE, type Locale } from '@/lib/i18n/config'
+import { DEFAULT_LOCALE, type Locale, withLocalePath } from '@/lib/i18n/config'
 import { getDictionary } from '@/lib/i18n/dictionaries'
 import type { FooterColumn, SiteSettings } from '@/lib/sanity/types'
 import { FooterMobileAccordion } from './FooterMobileAccordion'
 import { NewsletterForm } from './NewsletterForm'
 import { RegionSwitcher } from './RegionSwitcher'
 
-function FooterLinks({ column }: { column: FooterColumn }) {
+function FooterLinks({ column, locale }: { column: FooterColumn; locale: Locale }) {
   return (
     <ul className="flex flex-col">
       {column.links.map((link) => (
         <li key={`${column.title}-${link.href}-${link.label}`}>
           <Link
-            href={link.href}
+            href={withLocalePath(link.href, locale)}
             className="inline-flex h-11 items-center text-sm text-foreground transition-colors duration-150 ease-editorial hover:text-muted-foreground"
           >
             {link.label}
@@ -26,7 +26,7 @@ function FooterLinks({ column }: { column: FooterColumn }) {
   )
 }
 
-function FooterColumnBlock({ column }: { column: FooterColumn }) {
+function FooterColumnBlock({ column, locale }: { column: FooterColumn; locale: Locale }) {
   return (
     <div className="hidden lg:block">
       <p className="eyebrow flex items-center gap-2 text-[#ffb300]">
@@ -34,7 +34,7 @@ function FooterColumnBlock({ column }: { column: FooterColumn }) {
         {column.title}
       </p>
       <div className="mt-3">
-        <FooterLinks column={column} />
+        <FooterLinks column={column} locale={locale} />
       </div>
     </div>
   )
@@ -77,7 +77,7 @@ export function Footer({
         <div className="grid gap-x-8 py-8 lg:grid-cols-12 lg:py-14">
           <div className="hidden lg:col-span-4 lg:flex lg:flex-col lg:gap-4">
             <Link
-              href="/"
+              href={withLocalePath('/', locale)}
               aria-label={dict.common.homeAria}
               className="inline-flex h-11 w-fit items-center text-[#ffffff]"
             >
@@ -88,9 +88,9 @@ export function Footer({
             </p>
           </div>
           <div className="lg:col-span-8 lg:grid lg:grid-cols-3 lg:gap-8 [&_a]:text-[#ffffff] [&_a:hover]:text-[#ffb300] [&_p]:text-[#ffb300] [&_button]:text-[#ffffff]">
-            <FooterMobileAccordion columns={footer.columns} />
+            <FooterMobileAccordion columns={footer.columns} locale={locale} />
             {footer.columns.map((column) => (
-              <FooterColumnBlock key={column.title} column={column} />
+              <FooterColumnBlock key={column.title} column={column} locale={locale} />
             ))}
           </div>
         </div>

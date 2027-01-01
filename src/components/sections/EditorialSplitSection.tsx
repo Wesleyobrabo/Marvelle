@@ -1,7 +1,7 @@
 import { ArrowUpRight } from 'lucide-react'
 import Image from 'next/image'
 import Link from 'next/link'
-import { DEFAULT_LOCALE, type Locale } from '@/lib/i18n/config'
+import { DEFAULT_LOCALE, type Locale, withLocalePath } from '@/lib/i18n/config'
 import { getDictionary } from '@/lib/i18n/dictionaries'
 import type { EditorialSplitSectionData } from '@/lib/sanity/types'
 
@@ -57,7 +57,7 @@ export function EditorialSplitSection({
           return (
             <Link
               key={block.title}
-              href={block.cta.href}
+              href={withLocalePath(block.cta.href, locale)}
               className="mv-soft-card mv-soft-card-interactive group block p-3 sm:p-3.5"
             >
               {content}

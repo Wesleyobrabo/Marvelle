@@ -7,8 +7,9 @@ export default defineConfig({
   retries: process.env.CI ? 2 : 0,
   reporter: [['html', { open: 'never' }], ['list']],
   use: {
-    baseURL: 'http://127.0.0.1:3000',
+    baseURL: process.env.LIVE_URL || 'http://127.0.0.1:3000',
     trace: 'on-first-retry',
+    screenshot: 'only-on-failure',
   },
   projects: [
     {
@@ -20,10 +21,12 @@ export default defineConfig({
       use: { ...devices['Pixel 7'] },
     },
   ],
-  webServer: {
-    command: 'pnpm start',
-    url: 'http://127.0.0.1:3000/pt',
-    reuseExistingServer: !process.env.CI,
-    timeout: 120_000,
-  },
+  webServer: process.env.LIVE_URL
+    ? undefined
+    : {
+        command: 'pnpm start',
+        url: 'http://127.0.0.1:3000/pt',
+        reuseExistingServer: !process.env.CI,
+        timeout: 120_000,
+      },
 })

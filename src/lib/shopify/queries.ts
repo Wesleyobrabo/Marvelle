@@ -4,6 +4,7 @@ import { localizeCollection, localizeProduct } from '@/lib/i18n/catalog-pt'
 import { getDictionary } from '@/lib/i18n/dictionaries'
 import { isShopifyConfigured, normalizeProduct, shopifyFetch, type RawProduct } from './client'
 import {
+  buildShopifySearchFallbacks,
   getMockCollectionByHandle,
   getMockCollectionHandles,
   getMockProductByHandle,
@@ -333,13 +334,30 @@ export async function searchProducts(
   }
 
   try {
-    const data = await shopifyFetch<{ predictiveSearch: { products: RawProduct[] } }>({
-      query: SEARCH_QUERY,
-      variables: { query: normalized, first: limit, language: toShopifyLanguage(locale) },
-      tags: ['products'],
-      revalidate: 60,
-    })
-    return data.predictiveSearch.products
+    const runPredictiveSearch = async (searchTerm: string) => {
+      const data = await shopifyFetch<{ predictiveSearch: { products: RawProduct[] } }>({
+        query: SEARCH_QUERY,
+        variables: { query: searchTerm, first: limit, language: toShopifyLanguage(locale) },
+        tags: ['products'],
+        revalidate: 60,
+      })
+      return data.predictiveSearch.products
+    }
+
+    let rawProducts = await runPredictiveSearch(normalized)
+
+    if (rawProducts.length === 0) {
+      const fallbacks = buildShopifySearchFallbacks(normalized)
+      for (const fallbackTerm of fallbacks) {
+        const hits = await runPredictiveSearch(fallbackTerm)
+        if (hits.length > 0) {
+          rawProducts = hits
+          break
+        }
+      }
+    }
+
+    return rawProducts
       .slice(0, limit)
       .map((node) => localizeProduct(normalizeProduct(node), locale))
   } catch (error) {

@@ -7,9 +7,16 @@ import {
   AccordionPanel,
   AccordionTrigger,
 } from '@/components/ui/accordion'
+import { DEFAULT_LOCALE, type Locale, withLocalePath } from '@/lib/i18n/config'
 import type { FooterColumn } from '@/lib/sanity/types'
 
-export function FooterMobileAccordion({ columns }: { columns: FooterColumn[] }) {
+export function FooterMobileAccordion({
+  columns,
+  locale = DEFAULT_LOCALE,
+}: {
+  columns: FooterColumn[]
+  locale?: Locale
+}) {
   return (
     <Accordion multiple className="mv-no-select flex flex-col gap-3 lg:hidden">
       {columns.map((column) => (
@@ -29,7 +36,7 @@ export function FooterMobileAccordion({ columns }: { columns: FooterColumn[] }) 
               {column.links.map((link) => (
                 <li key={`${column.title}-${link.href}-${link.label}`}>
                   <Link
-                    href={link.href}
+                    href={withLocalePath(link.href, locale)}
                     className="inline-flex h-11 w-full items-center text-sm text-white/80 transition-colors duration-150 ease-editorial hover:text-[#ffb300] active:text-[#ffb300]"
                   >
                     {link.label}

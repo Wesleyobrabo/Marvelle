@@ -8,11 +8,11 @@ import type { HomeSection, SiteSettings } from './types'
 export const mockSiteSettings: SiteSettings = {
   title: 'Marvelle',
   announcementMessages: [
-    'Envio gratuito em encomendas superiores a €120',
+    'Envio gratuito em encomendas superiores a 75 €',
     'Novidade — Hydra Veil Serum, o ritual diário ultraleve',
     'Duas amostras gratuitas em cada encomenda',
   ],
-  freeShippingThreshold: 120,
+  freeShippingThreshold: 75,
   currency: 'EUR',
   region: 'PT',
   nav: [
@@ -283,11 +283,11 @@ export const mockHomeSections: HomeSection[] = [
 const mockSiteSettingsEn: SiteSettings = {
   title: 'Marvelle',
   announcementMessages: [
-    'Complimentary shipping on orders over €120',
+    'Complimentary shipping on orders over €75',
     'New — Hydra Veil Serum, the weightless daily ritual',
     'Two complimentary samples with every order',
   ],
-  freeShippingThreshold: 120,
+  freeShippingThreshold: 75,
   currency: 'EUR',
   region: 'PT',
   nav: [

@@ -21,7 +21,12 @@ function shouldBypassLocaleRouting(pathname: string): boolean {
 export default clerkMiddleware(
   async (auth, req) => {
     if (isProtectedAccountRoute(req)) {
-      await auth.protect()
+      const { userId } = await auth()
+      if (!userId) {
+        const signInUrl = new URL('/sign-in', req.url)
+        signInUrl.searchParams.set('redirect_url', req.nextUrl.pathname + req.nextUrl.search)
+        return NextResponse.redirect(signInUrl, 307)
+      }
     }
 
     const { pathname } = req.nextUrl

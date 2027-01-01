@@ -1,7 +1,7 @@
 import { ArrowRight } from 'lucide-react'
 import Link from 'next/link'
 import { ProductGrid } from '@/components/product/ProductGrid'
-import { DEFAULT_LOCALE, type Locale } from '@/lib/i18n/config'
+import { DEFAULT_LOCALE, type Locale, withLocalePath } from '@/lib/i18n/config'
 import { getDictionary } from '@/lib/i18n/dictionaries'
 import type { ProductGridSectionData } from '@/lib/sanity/types'
 import { getCollectionByHandle } from '@/lib/shopify/queries'
@@ -48,7 +48,7 @@ export async function ProductGridSection({
         </div>
         {section.cta && (
           <Link
-            href={section.cta.href}
+            href={withLocalePath(section.cta.href, locale)}
             className="eyebrow group inline-flex h-11 items-center gap-2 text-foreground underline decoration-muted-foreground underline-offset-[6px] transition-colors duration-150 ease-editorial hover:decoration-foreground"
           >
             {section.cta.label}
