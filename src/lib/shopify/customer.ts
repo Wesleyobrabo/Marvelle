@@ -1,4 +1,5 @@
 import { DEFAULT_CURRENCY } from '@/lib/i18n/config'
+import { isShopifyAdminConfigured, shopifyAdminGraphql } from './admin'
 import type { Money } from './types'
 
 export type CustomerOrderLineItem = {
@@ -241,51 +242,21 @@ export async function getCustomerAccountData(
   email: string | null | undefined,
 ): Promise<CustomerAccountData> {
   const normalizedEmail = email?.trim().toLowerCase()
-  const domain = process.env.SHOPIFY_STORE_DOMAIN?.replace(/^https?:\/\//, '').replace(/\/$/, '')
-  const adminToken = process.env.SHOPIFY_ADMIN_ACCESS_TOKEN
-  const version = process.env.SHOPIFY_API_VERSION ?? '2025-10'
 
-  if (!normalizedEmail || !domain || !adminToken) {
+  if (!normalizedEmail || !isShopifyAdminConfigured()) {
     return { configured: false, orders: [], addresses: [] }
   }
 
   const searchQuery = `email:${JSON.stringify(normalizedEmail)}`
-  const endpoint = `https://${domain}/admin/api/${version}/graphql.json`
 
   try {
-    const response = await fetch(endpoint, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'X-Shopify-Access-Token': adminToken,
-      },
-      body: JSON.stringify({
-        query: CUSTOMER_ACCOUNT_QUERY,
-        variables: { query: searchQuery },
-      }),
-      signal: AbortSignal.timeout(8000),
-      cache: 'no-store',
+    const data = await shopifyAdminGraphql<CustomerAccountQueryResponse>({
+      query: CUSTOMER_ACCOUNT_QUERY,
+      variables: { query: searchQuery },
     })
 
-    if (!response.ok) {
-      console.error('[shopify/customer] fetch failed', { status: response.status })
-      return { configured: true, orders: [], addresses: [] }
-    }
-
-    const payload = (await response.json()) as {
-      data?: CustomerAccountQueryResponse
-      errors?: { message: string }[]
-    }
-
-    if (payload.errors?.length) {
-      console.error('[shopify/customer] fetch failed', {
-        graphqlErrors: payload.errors.map((err) => err.message),
-      })
-      return { configured: true, orders: [], addresses: [] }
-    }
-
-    const orders = (payload.data?.orders?.nodes ?? []).map(normalizeOrder)
-    const customer = payload.data?.customers?.nodes?.[0]
+    const orders = (data.orders?.nodes ?? []).map(normalizeOrder)
+    const customer = data.customers?.nodes?.[0]
     const addresses = normalizeAddresses(customer)
 
     return {

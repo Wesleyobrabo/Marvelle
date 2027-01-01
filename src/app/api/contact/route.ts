@@ -1,8 +1,10 @@
 import { NextResponse } from 'next/server'
 import { checkRateLimit, getClientIp } from '@/lib/rate-limit'
+import { isShopifyAdminConfigured, shopifyAdminGraphql } from '@/lib/shopify/admin'
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/
 const CONTACT_RATE_LIMIT = { limit: 5, windowMs: 15 * 60 * 1000 }
+const DEFAULT_CONTACT_METAOBJECT_TYPE = '$app:contact_message'
 
 type ContactPayload = {
   name?: unknown
@@ -13,8 +15,74 @@ type ContactPayload = {
   website?: unknown // honeypot
 }
 
+type MetaobjectCreateResponse = {
+  metaobjectCreate: {
+    metaobject: {
+      id: string
+      handle: string
+    } | null
+    userErrors: {
+      field?: string[] | null
+      message: string
+      code?: string | null
+    }[]
+  }
+}
+
+const CREATE_CONTACT_METAOBJECT_MUTATION = /* GraphQL */ `
+  mutation CreateContactMessage($metaobject: MetaobjectCreateInput!) {
+    metaobjectCreate(metaobject: $metaobject) {
+      metaobject {
+        id
+        handle
+      }
+      userErrors {
+        field
+        message
+        code
+      }
+    }
+  }
+`
+
 function sanitizeHeaderValue(value: string): string {
   return value.replace(/[\r\n]+/g, ' ').trim()
+}
+
+async function saveContactToShopify(input: {
+  name: string
+  email: string
+  orderNumber: string
+  message: string
+  locale: string
+}): Promise<void> {
+  const type = process.env.SHOPIFY_CONTACT_METAOBJECT_TYPE || DEFAULT_CONTACT_METAOBJECT_TYPE
+  const fields: { key: string; value: string }[] = [
+    { key: 'name', value: input.name },
+    { key: 'email', value: input.email },
+    { key: 'message', value: input.message },
+    { key: 'locale', value: input.locale },
+    { key: 'submitted_at', value: new Date().toISOString() },
+  ]
+
+  if (input.orderNumber) {
+    fields.push({ key: 'order_number', value: input.orderNumber })
+  }
+
+  const data = await shopifyAdminGraphql<MetaobjectCreateResponse>({
+    query: CREATE_CONTACT_METAOBJECT_MUTATION,
+    variables: {
+      metaobject: {
+        type,
+        fields,
+      },
+    },
+  })
+
+  const errors = data.metaobjectCreate.userErrors
+  if (errors.length > 0) {
+    throw new Error(`Shopify metaobjectCreate failed: ${errors.map((e) => e.message).join('; ')}`)
+  }
 }
 
 export async function POST(request: Request) {
@@ -50,7 +118,8 @@ export async function POST(request: Request) {
 
     const name = typeof body.name === 'string' ? body.name.trim() : ''
     const email = typeof body.email === 'string' ? body.email.trim().toLowerCase() : ''
-    const orderNumber = typeof body.orderNumber === 'string' ? body.orderNumber.trim().slice(0, 60) : ''
+    const orderNumber =
+      typeof body.orderNumber === 'string' ? body.orderNumber.trim().slice(0, 60) : ''
     const message = typeof body.message === 'string' ? body.message.trim() : ''
     const locale = body.locale === 'en' ? 'en' : 'pt-PT'
 
@@ -64,14 +133,23 @@ export async function POST(request: Request) {
       return NextResponse.json({ ok: false, error: 'invalid_message' }, { status: 400 })
     }
 
+    const safeName = sanitizeHeaderValue(name)
+    const safeOrderNumber = sanitizeHeaderValue(orderNumber)
     const resendKey = process.env.RESEND_API_KEY
-    let provider: 'resend' | 'log' = 'log'
+    let provider: 'shopify' | 'resend' | 'log' = 'log'
 
-    if (resendKey) {
+    if (isShopifyAdminConfigured()) {
+      await saveContactToShopify({
+        name: safeName,
+        email,
+        orderNumber: safeOrderNumber,
+        message,
+        locale,
+      })
+      provider = 'shopify'
+    } else if (resendKey) {
       const inbox = process.env.CONTACT_INBOX_EMAIL || 'care@marvelle.com'
       const from = process.env.RESEND_FROM_EMAIL || 'Marvelle Client Care <onboarding@resend.dev>'
-      const safeName = sanitizeHeaderValue(name)
-      const safeOrderNumber = sanitizeHeaderValue(orderNumber)
 
       const response = await fetch('https://api.resend.com/emails', {
         method: 'POST',
@@ -110,13 +188,16 @@ export async function POST(request: Request) {
       })
       return NextResponse.json({ ok: false, error: 'service_unavailable' }, { status: 503 })
     } else {
-      console.info('[contact] message received (configure RESEND_API_KEY to forward to inbox):', {
-        provider,
-        locale,
-        hasOrderNumber: Boolean(orderNumber),
-        messageLength: message.length,
-        timestamp: new Date().toISOString(),
-      })
+      console.info(
+        '[contact] message received (configure Shopify Admin or RESEND_API_KEY to persist/forward):',
+        {
+          provider,
+          locale,
+          hasOrderNumber: Boolean(orderNumber),
+          messageLength: message.length,
+          timestamp: new Date().toISOString(),
+        },
+      )
     }
 
     return NextResponse.json({ ok: true })
