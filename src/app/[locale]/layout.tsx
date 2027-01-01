@@ -106,6 +106,7 @@ export default async function LocaleLayout({
         address: {
           '@type': 'PostalAddress',
           streetAddress: 'Rua José Gomes Ferreira 18',
+          postalCode: '2720-225',
           addressLocality: 'Reboleira',
           addressCountry: 'PT',
         },

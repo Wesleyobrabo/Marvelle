@@ -134,7 +134,7 @@ export default async function ClientCarePage({ params }: ClientCarePageProps) {
             </a>
           )}
           <p className="text-sm text-muted-foreground">
-            Rua José Gomes Ferreira 18, Reboleira, Portugal
+            Rua José Gomes Ferreira 18, 2720-225 Reboleira, Portugal
             {COMPANY_NIF ? ` · NIF ${COMPANY_NIF}` : ''}
           </p>
         </div>
