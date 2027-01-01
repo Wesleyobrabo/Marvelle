@@ -334,10 +334,12 @@ export async function searchProducts(
   }
 
   try {
+    // Shopify Storefront predictiveSearch rejects limit > 10 with a GraphQL error.
+    const predictiveLimit = Math.min(Math.max(Math.trunc(limit), 1), 10)
     const runPredictiveSearch = async (searchTerm: string) => {
       const data = await shopifyFetch<{ predictiveSearch: { products: RawProduct[] } }>({
         query: SEARCH_QUERY,
-        variables: { query: searchTerm, first: limit, language: toShopifyLanguage(locale) },
+        variables: { query: searchTerm, first: predictiveLimit, language: toShopifyLanguage(locale) },
         tags: ['products'],
         revalidate: 60,
       })
