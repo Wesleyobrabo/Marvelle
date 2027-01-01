@@ -30,7 +30,7 @@ export const LAST_UPDATED_ISO = '2026-04-01'
 export const LEGAL_ENTITY = {
   name: process.env.NEXT_PUBLIC_COMPANY_NAME?.trim() || 'Marvelle',
   nif: process.env.NEXT_PUBLIC_COMPANY_NIF?.trim() || null,
-  address: 'Rua de Miragaia 24, 4050-387 Porto, Portugal',
+  address: 'Rua José Gomes Ferreira 18, Reboleira, Portugal',
   email: 'care@marvelle.com',
   cnpdUrl: 'https://www.cnpd.pt',
   cicapUrl: 'https://www.cicap.pt',
@@ -107,7 +107,7 @@ export function getRefundPolicy(locale: Locale = DEFAULT_LOCALE): PolicyDocument
                   text: 'Once approved, our client care team sends you a prepaid return label and packing instructions.',
                 },
                 {
-                  text: 'Pack the items securely, including the original packaging where possible. Returned goods should be sent to Marvelle, Rua de Miragaia 24, 4050-387 Porto, Portugal, within 14 days of notifying us.',
+                  text: 'Pack the items securely, including the original packaging where possible. Returned goods should be sent to Marvelle, Rua José Gomes Ferreira 18, Reboleira, Portugal, within 14 days of notifying us.',
                 },
               ],
             },
@@ -251,7 +251,7 @@ export function getRefundPolicy(locale: Locale = DEFAULT_LOCALE): PolicyDocument
                 text: 'Após validação, a nossa equipa de apoio ao cliente envia-lhe uma etiqueta de devolução pré-paga e instruções de acondicionamento.',
               },
               {
-                text: 'Acondicione os artigos de forma segura, preferencialmente na embalagem original, e envie-os para Marvelle, Rua de Miragaia 24, 4050-387 Porto, Portugal, no prazo máximo de 14 dias após a comunicação de devolução.',
+                text: 'Acondicione os artigos de forma segura, preferencialmente na embalagem original, e envie-os para Marvelle, Rua José Gomes Ferreira 18, Reboleira, Portugal, no prazo máximo de 14 dias após a comunicação de devolução.',
               },
             ],
           },

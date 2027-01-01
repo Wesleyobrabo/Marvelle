@@ -134,7 +134,7 @@ export default async function ClientCarePage({ params }: ClientCarePageProps) {
             </a>
           )}
           <p className="text-sm text-muted-foreground">
-            Rua de Miragaia 24, 4050-387 Porto, Portugal
+            Rua José Gomes Ferreira 18, Reboleira, Portugal
             {COMPANY_NIF ? ` · NIF ${COMPANY_NIF}` : ''}
           </p>
         </div>

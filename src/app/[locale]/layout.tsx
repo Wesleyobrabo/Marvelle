@@ -105,9 +105,8 @@ export default async function LocaleLayout({
         ...(socialUrls.length > 0 ? { sameAs: socialUrls } : {}),
         address: {
           '@type': 'PostalAddress',
-          streetAddress: 'Rua de Miragaia 24',
-          postalCode: '4050-387',
-          addressLocality: 'Porto',
+          streetAddress: 'Rua José Gomes Ferreira 18',
+          addressLocality: 'Reboleira',
           addressCountry: 'PT',
         },
       },
