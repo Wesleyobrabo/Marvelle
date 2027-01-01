@@ -19,6 +19,7 @@ import { localizeOptionValue } from '@/lib/i18n/catalog-pt'
 import { withLocalePath } from '@/lib/i18n/config'
 import { cn } from '@/lib/utils'
 import { CartLineItem } from './CartLineItem'
+import { CartNifInput } from './CartNifInput'
 import { useCart } from './CartProvider'
 
 const MAX_QUANTITY = 10
@@ -375,6 +376,10 @@ export function CartDrawer() {
                     style={{ width: `${Math.max(progress, subtotal > 0 ? 6 : 0)}%` }}
                   />
                 </div>
+              </div>
+
+              <div className="mt-4">
+                <CartNifInput />
               </div>
 
               <div className="mt-4 flex items-center justify-between">

@@ -81,6 +81,8 @@ export type Cart = {
   /** Shopify hosted checkout URL. `null` when the store runs on the mock catalog. */
   checkoutUrl: string | null
   totalQuantity: number
+  /** Optional Portuguese NIF stored as a Shopify cart attribute/note for Moloni invoicing. */
+  nif?: string | null
   lines: CartLine[]
   cost: {
     subtotalAmount: Money

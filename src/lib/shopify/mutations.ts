@@ -37,6 +37,11 @@ fragment CartFields on Cart {
   id
   checkoutUrl
   totalQuantity
+  note
+  attributes {
+    key
+    value
+  }
   cost {
     subtotalAmount {
       ...MoneyFields
@@ -161,6 +166,30 @@ mutation CartLinesRemove($cartId: ID!, $lineIds: [ID!]!, $language: LanguageCode
 ${CART_FRAGMENTS}
 `
 
+export const CART_NIF_UPDATE_MUTATION = `
+mutation CartNifUpdate($cartId: ID!, $attributes: [AttributeInput!]!, $note: String!, $language: LanguageCode!) @inContext(language: $language, country: PT) {
+  cartAttributesUpdate(cartId: $cartId, attributes: $attributes) {
+    cart {
+      id
+    }
+    userErrors {
+      field
+      message
+    }
+  }
+  cartNoteUpdate(cartId: $cartId, note: $note) {
+    cart {
+      ...CartFields
+    }
+    userErrors {
+      field
+      message
+    }
+  }
+}
+${CART_FRAGMENTS}
+`
+
 /* -------------------------------------------------------------------------- */
 /* Cart operations                                                            */
 /* -------------------------------------------------------------------------- */
@@ -255,4 +284,25 @@ export async function cartLinesRemove(
     ...MUTATION_OPTIONS,
   })
   return assertCart(data.cartLinesRemove, 'cartLinesRemove')
+}
+
+export async function cartNifUpdate(
+  cartId: string,
+  nif: string,
+  locale: Locale = DEFAULT_LOCALE,
+): Promise<Cart> {
+  const attributes = nif ? [{ key: 'NIF', value: nif }] : []
+  const note = nif ? `NIF: ${nif}` : ''
+  const data = await shopifyFetch<{
+    cartAttributesUpdate: { userErrors: CartUserError[] }
+    cartNoteUpdate: CartPayload
+  }>({
+    query: CART_NIF_UPDATE_MUTATION,
+    variables: { cartId, attributes, note, language: toShopifyLanguage(locale) },
+    ...MUTATION_OPTIONS,
+  })
+  if (data.cartAttributesUpdate?.userErrors?.length) {
+    throw new Error(data.cartAttributesUpdate.userErrors[0].message)
+  }
+  return assertCart(data.cartNoteUpdate, 'cartNoteUpdate')
 }

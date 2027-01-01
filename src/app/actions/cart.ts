@@ -8,6 +8,7 @@ import type { Locale } from '@/lib/i18n/config'
 import { getDictionary } from '@/lib/i18n/dictionaries'
 import { getLocale } from '@/lib/i18n/server'
 import { checkRateLimit, getClientIp } from '@/lib/rate-limit'
+import { isValidPortugueseNif, normalizePortugueseNif } from '@/lib/nif'
 import { isShopifyConfigured } from '@/lib/shopify/client'
 import { findMockVariant } from '@/lib/shopify/mock'
 import {
@@ -15,6 +16,7 @@ import {
   cartLinesAdd,
   cartLinesRemove,
   cartLinesUpdate,
+  cartNifUpdate,
   getCart,
 } from '@/lib/shopify/mutations'
 import type { Cart, CartLine } from '@/lib/shopify/types'
@@ -64,6 +66,7 @@ type StoredMockLine = {
 
 type StoredMockCart = {
   id: string
+  nif?: string
   lines: StoredMockLine[]
 }
 
@@ -78,6 +81,7 @@ function decodeMockCart(raw: string | undefined): StoredMockCart | null {
     if (!parsed?.id || !Array.isArray(parsed.lines)) return null
     return {
       id: String(parsed.id),
+      nif: typeof parsed.nif === 'string' && parsed.nif.length <= 16 ? parsed.nif : undefined,
       lines: parsed.lines
         .filter(
           (line) =>
@@ -161,6 +165,7 @@ function resolveMockCart(stored: StoredMockCart | null, locale: Locale): Cart | 
     id: `mock-cart-${stored.id}`,
     checkoutUrl: null,
     totalQuantity,
+    nif: stored.nif ?? null,
     lines,
     cost: {
       subtotalAmount: moneyFromAmount(subtotal, currencyCode),
@@ -424,6 +429,53 @@ export async function clearCartAction(): Promise<CartResult> {
       return { cart: null, error: null }
     }
     console.error('[cart] clearCartAction failed:', error)
+    return { cart: null, error: dict.genericError }
+  }
+}
+
+/** Saves or clears an optional Portuguese NIF on the cart (attribute + note) for Moloni invoicing. */
+export async function updateCartNifAction(input: { nif: string }): Promise<CartResult> {
+  const locale = await getLocale()
+  const dict = getDictionary(locale).cart
+
+  if (await isCartRateLimited()) {
+    return { cart: null, error: dict.rateLimited }
+  }
+
+  const raw = typeof input?.nif === 'string' ? input.nif : ''
+  const normalized = normalizePortugueseNif(raw)
+
+  if (normalized.length > 0 && !isValidPortugueseNif(normalized)) {
+    return { cart: null, error: dict.invalidNif }
+  }
+
+  if (!isShopifyConfigured()) {
+    const stored = await readMockCartCookie()
+    if (!stored) return { cart: null, error: null }
+
+    const nextCart: StoredMockCart = {
+      ...stored,
+      nif: normalized || undefined,
+    }
+    await writeMockCartCookie(nextCart)
+    return { cart: resolveMockCart(nextCart, locale), error: null }
+  }
+
+  const cookieStore = await cookies()
+  const cartId = cookieStore.get(CART_COOKIE)?.value
+  if (!cartId) {
+    return { cart: null, error: dict.bagExpired }
+  }
+
+  try {
+    const cart = await cartNifUpdate(cartId, normalized, locale)
+    return { cart, error: null }
+  } catch (error) {
+    if (isExpiredCartError(error)) {
+      cookieStore.delete(CART_COOKIE)
+      return { cart: null, error: dict.bagExpired }
+    }
+    console.error('[cart] updateCartNifAction failed:', error)
     return { cart: null, error: dict.genericError }
   }
 }

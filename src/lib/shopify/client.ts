@@ -158,6 +158,8 @@ export type RawCart = {
   id: string
   checkoutUrl: string
   totalQuantity: number
+  note?: string | null
+  attributes?: { key: string; value?: string | null }[] | null
   cost: {
     subtotalAmount: RawMoney
     totalAmount: RawMoney
@@ -262,10 +264,13 @@ export function normalizeCart(raw: RawCart | null | undefined): Cart | null {
     },
   }))
 
+  const nifAttr = raw.attributes?.find((attr) => attr.key.toLowerCase() === 'nif')?.value?.trim()
+
   return {
     id: raw.id,
     checkoutUrl: raw.checkoutUrl ? withOnlineStoreChannel(raw.checkoutUrl) : null,
     totalQuantity: raw.totalQuantity,
+    nif: nifAttr || null,
     lines,
     cost: {
       subtotalAmount: normalizeMoney(raw.cost.subtotalAmount),

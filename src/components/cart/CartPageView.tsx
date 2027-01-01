@@ -3,6 +3,7 @@
 import Link from 'next/link'
 import { useState } from 'react'
 import { CartLineItem } from '@/components/cart/CartLineItem'
+import { CartNifInput } from '@/components/cart/CartNifInput'
 import { useCart } from '@/components/cart/CartProvider'
 import { useLocale } from '@/components/i18n/LocaleProvider'
 import { buttonClasses } from '@/components/ui/button'
@@ -256,6 +257,10 @@ export function CartPageView() {
                     style={{ width: `${Math.max(progress, subtotal > 0 ? 6 : 0)}%` }}
                   />
                 </div>
+              </div>
+
+              <div className="border-t border-border pt-4">
+                <CartNifInput />
               </div>
 
               <div className="flex items-center justify-between border-t border-border pt-4">

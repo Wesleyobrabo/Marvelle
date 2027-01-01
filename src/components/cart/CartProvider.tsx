@@ -17,6 +17,7 @@ import {
   getCartAction,
   removeCartLineAction,
   updateCartLineAction,
+  updateCartNifAction,
 } from '@/app/actions/cart'
 import { useLocale } from '@/components/i18n/LocaleProvider'
 import { notifyDock } from '@/lib/dock-notify'
@@ -61,9 +62,11 @@ type CartContextValue = {
   closeCart: () => void
   addingVariantId: string | null
   pendingLineIds: string[]
+  isUpdatingNif: boolean
   addItem: (variantId: string, quantity?: number, options?: AddItemOptions) => Promise<boolean>
   updateItem: (lineId: string, quantity: number) => Promise<void>
   removeItem: (lineId: string) => Promise<void>
+  updateNif: (nif: string) => Promise<boolean>
   clearCart: () => Promise<boolean>
   error: string | null
   clearError: () => void
@@ -101,6 +104,7 @@ export function CartProvider({
   const [isOpen, setIsOpen] = useState(false)
   const [addingVariantId, setAddingVariantId] = useState<string | null>(null)
   const [pendingLineIds, setPendingLineIds] = useState<string[]>([])
+  const [isUpdatingNif, setIsUpdatingNif] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [toast, setToast] = useState<CartToastData | null>(null)
   const toastTimer = useRef<number | null>(null)
@@ -272,6 +276,29 @@ export function CartProvider({
     [data, mutate, t.genericError],
   )
 
+  const updateNif = useCallback(
+    async (nif: string): Promise<boolean> => {
+      setIsUpdatingNif(true)
+      setError(null)
+      try {
+        const result = await updateCartNifAction({ nif })
+        if (result.error) {
+          setError(result.error)
+          return false
+        }
+        await mutate(result.cart, { revalidate: false })
+        return true
+      } catch (caughtError) {
+        console.error('[cart] updateNif failed:', caughtError)
+        setError(t.genericError)
+        return false
+      } finally {
+        setIsUpdatingNif(false)
+      }
+    },
+    [mutate, t.genericError],
+  )
+
   const clearCart = useCallback(async (): Promise<boolean> => {
     const previousCart = data ?? null
     setError(null)
@@ -309,9 +336,11 @@ export function CartProvider({
       closeCart,
       addingVariantId,
       pendingLineIds,
+      isUpdatingNif,
       addItem,
       updateItem,
       removeItem,
+      updateNif,
       clearCart,
       error,
       clearError,
@@ -325,9 +354,11 @@ export function CartProvider({
       closeCart,
       addingVariantId,
       pendingLineIds,
+      isUpdatingNif,
       addItem,
       updateItem,
       removeItem,
+      updateNif,
       clearCart,
       error,
       clearError,
