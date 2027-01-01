@@ -167,7 +167,13 @@ ${CART_FRAGMENTS}
 `
 
 export const CART_NIF_UPDATE_MUTATION = `
-mutation CartNifUpdate($cartId: ID!, $attributes: [AttributeInput!]!, $note: String!, $language: LanguageCode!) @inContext(language: $language, country: PT) {
+mutation CartNifUpdate(
+  $cartId: ID!
+  $attributes: [AttributeInput!]!
+  $note: String!
+  $addresses: [CartSelectableAddressInput!]!
+  $language: LanguageCode!
+) @inContext(language: $language, country: PT) {
   cartAttributesUpdate(cartId: $cartId, attributes: $attributes) {
     cart {
       id
@@ -178,6 +184,15 @@ mutation CartNifUpdate($cartId: ID!, $attributes: [AttributeInput!]!, $note: Str
     }
   }
   cartNoteUpdate(cartId: $cartId, note: $note) {
+    cart {
+      id
+    }
+    userErrors {
+      field
+      message
+    }
+  }
+  cartDeliveryAddressesReplace(cartId: $cartId, addresses: $addresses) {
     cart {
       ...CartFields
     }
@@ -293,16 +308,35 @@ export async function cartNifUpdate(
 ): Promise<Cart> {
   const attributes = nif ? [{ key: 'NIF', value: nif }] : []
   const note = nif ? `NIF: ${nif}` : ''
+  const addresses = nif
+    ? [
+        {
+          selected: true,
+          validationStrategy: 'COUNTRY_CODE_ONLY',
+          address: {
+            deliveryAddress: {
+              countryCode: 'PT',
+              company: nif,
+            },
+          },
+        },
+      ]
+    : []
+
   const data = await shopifyFetch<{
     cartAttributesUpdate: { userErrors: CartUserError[] }
-    cartNoteUpdate: CartPayload
+    cartNoteUpdate: { userErrors: CartUserError[] }
+    cartDeliveryAddressesReplace: CartPayload
   }>({
     query: CART_NIF_UPDATE_MUTATION,
-    variables: { cartId, attributes, note, language: toShopifyLanguage(locale) },
+    variables: { cartId, attributes, note, addresses, language: toShopifyLanguage(locale) },
     ...MUTATION_OPTIONS,
   })
   if (data.cartAttributesUpdate?.userErrors?.length) {
     throw new Error(data.cartAttributesUpdate.userErrors[0].message)
   }
-  return assertCart(data.cartNoteUpdate, 'cartNoteUpdate')
+  if (data.cartNoteUpdate?.userErrors?.length) {
+    throw new Error(data.cartNoteUpdate.userErrors[0].message)
+  }
+  return assertCart(data.cartDeliveryAddressesReplace, 'cartDeliveryAddressesReplace')
 }
