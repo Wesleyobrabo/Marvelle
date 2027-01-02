@@ -23,7 +23,7 @@ import { buttonClasses } from '@/components/ui/button'
 import { MarvelleLoader } from '@/components/ui/marvelle-loader'
 import { formatMoney, moneyFromAmount } from '@/lib/format'
 import { notifyDock } from '@/lib/dock-notify'
-import { withLocalePath } from '@/lib/i18n/config'
+import { DEFAULT_CURRENCY, withLocalePath } from '@/lib/i18n/config'
 import type { CustomerAccountData } from '@/lib/shopify/customer'
 import type { Product } from '@/lib/shopify/types'
 import { cn } from '@/lib/utils'
@@ -278,7 +278,12 @@ export function AccountView({
     : ''
 
   const subtotalAmount = Number(cart?.cost.subtotalAmount.amount ?? 0)
-  const currencyCode = cart?.cost.subtotalAmount.currencyCode ?? 'EUR'
+  const storeCurrency =
+    products[0]?.priceRange.minVariantPrice.currencyCode || DEFAULT_CURRENCY
+  const currencyCode =
+    cart?.cost.subtotalAmount.currencyCode === storeCurrency
+      ? cart.cost.subtotalAmount.currencyCode
+      : storeCurrency
   const remainingForFreeShipping = Math.max(0, freeShippingThreshold - subtotalAmount)
   const shippingProgress =
     freeShippingThreshold > 0
@@ -290,7 +295,7 @@ export function AccountView({
   const goalLabel = selectedGoalOption[isEn ? 'en' : 'pt']
 
   return (
-    <div className="min-h-[75svh] w-full bg-[#ffffff] pb-36 lg:pb-20">
+    <div className="min-h-[75svh] w-full overflow-x-clip bg-[#ffffff] pb-36 lg:pb-20">
       <div className="mx-auto flex w-full max-w-[1040px] flex-col gap-6 px-4 pt-6 sm:px-6 lg:px-10 lg:pt-12">
         <Show when="signed-out">
           <div className="flex flex-col items-center gap-6 py-6 text-center">
@@ -361,12 +366,14 @@ export function AccountView({
             </div>
 
             <div className="relative z-10 mt-5 flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
-              <div>
+              <div className="min-w-0">
                 <h1 className="text-balance text-2xl font-medium tracking-tight text-[#ffffff] sm:text-3xl">
                   {isEn ? `Hello, ${displayName}` : `Olá, ${displayName}`}
                 </h1>
                 {primaryEmail && (
-                  <p className="mt-1 text-xs text-white/65 sm:text-sm">{primaryEmail}</p>
+                  <p className="mt-1 break-all text-xs text-white/65 sm:text-sm">
+                    {primaryEmail}
+                  </p>
                 )}
               </div>
 
@@ -380,11 +387,11 @@ export function AccountView({
 
             {/* Live Free-Shipping Progress Bar (#FFB300) */}
             <div className="relative z-10 mt-5 border-t border-white/10 pt-4">
-              <div className="flex items-center justify-between gap-2 text-[10px] uppercase tracking-[0.1em]">
-                <span className="text-white/70">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-[10px] uppercase tracking-[0.1em]">
+                <span className="min-w-0 text-white/70">
                   {isEn ? 'Complimentary shipping progress' : 'Envio gratuito no saco atual'}
                 </span>
-                <strong className="font-semibold text-[#ffb300]">
+                <strong className="shrink-0 font-semibold tabular-nums text-[#ffb300]">
                   {remainingForFreeShipping === 0
                     ? isEn
                       ? 'Unlocked'
@@ -425,7 +432,7 @@ export function AccountView({
                   aria-selected={active}
                   onClick={() => setActiveTab(tab.id)}
                   className={cn(
-                    'h-10 rounded-full px-2 text-[10px] font-semibold uppercase tracking-[0.08em] transition-all duration-150 sm:text-[11px]',
+                    'h-11 min-w-0 truncate rounded-full px-2 text-[10px] font-semibold uppercase tracking-[0.08em] transition-all duration-150 sm:text-[11px]',
                     active
                       ? 'mv-btn-3d-dark'
                       : 'text-foreground/65 hover:text-foreground',
@@ -451,9 +458,9 @@ export function AccountView({
           {activeTab === 'concierge' && (
             <div className="grid gap-5 lg:grid-cols-12">
               {/* Left Column: Orders / White-Glove Fulfillment + Wishlist */}
-              <div className="flex flex-col gap-5 lg:col-span-7">
+              <div className="flex min-w-0 flex-col gap-5 lg:col-span-7">
                 {/* Orders & Atelier Fulfillment Card */}
-                <section className="mv-soft-card p-5 sm:p-6">
+                <section className="mv-soft-card min-w-0 p-5 sm:p-6">
                   <div className="flex items-center justify-between gap-3">
                     <span className="eyebrow flex items-center gap-2 text-muted-foreground">
                       <Package aria-hidden="true" className="size-3.5 text-[#ffb300]" />
@@ -846,47 +853,47 @@ export function AccountView({
               </div>
 
               {/* Right Column: Bento Quick Tiles */}
-              <div className="flex flex-col gap-5 lg:col-span-5">
-                <div className="grid grid-cols-2 gap-4">
+              <div className="flex min-w-0 flex-col gap-5 lg:col-span-5">
+                <div className="grid grid-cols-2 gap-3.5 sm:gap-4">
                   {/* Live Bag Card */}
-                  <div className="mv-soft-card flex flex-col justify-between gap-4 p-4 sm:p-5">
-                    <div>
+                  <div className="mv-soft-card flex min-w-0 flex-col justify-between gap-4 p-4 sm:p-5">
+                    <div className="min-w-0">
                       <span className="eyebrow flex items-center gap-1.5 text-muted-foreground">
-                        <ShoppingBag aria-hidden="true" className="size-3.5 text-[#ffb300]" />
+                        <ShoppingBag aria-hidden="true" className="size-3.5 shrink-0 text-[#ffb300]" />
                         {isEn ? 'Bag' : 'Saco'}
                       </span>
-                      <p className="mt-2 text-lg font-semibold tracking-tight text-foreground">
+                      <p className="mt-2 truncate text-lg font-semibold tracking-tight text-foreground">
                         {itemCount} {itemCount === 1 ? (isEn ? 'item' : 'artigo') : isEn ? 'items' : 'artigos'}
                       </p>
-                      <p className="text-xs text-muted-foreground">
+                      <p className="truncate text-xs tabular-nums text-muted-foreground">
                         {formatMoney(moneyFromAmount(subtotalAmount, currencyCode), locale)}
                       </p>
                     </div>
                     <button
                       type="button"
                       onClick={openCart}
-                      className="mv-btn-3d-dark h-9 w-full rounded-full text-[10px] font-semibold uppercase tracking-[0.08em]"
+                      className="mv-btn-3d-dark h-11 w-full rounded-full px-2 text-[10px] font-semibold uppercase tracking-[0.08em]"
                     >
                       {isEn ? 'Open Bag' : 'Ver Saco'}
                     </button>
                   </div>
 
                   {/* Skin Profile Snapshot */}
-                  <div className="mv-soft-card flex flex-col justify-between gap-4 p-4 sm:p-5">
-                    <div>
+                  <div className="mv-soft-card flex min-w-0 flex-col justify-between gap-4 p-4 sm:p-5">
+                    <div className="min-w-0">
                       <span className="eyebrow flex items-center gap-1.5 text-muted-foreground">
-                        <Sparkles aria-hidden="true" className="size-3.5 text-[#ffb300]" />
+                        <Sparkles aria-hidden="true" className="size-3.5 shrink-0 text-[#ffb300]" />
                         {isEn ? 'Profile' : 'Perfil'}
                       </span>
-                      <p className="mt-2 text-sm font-semibold leading-snug text-foreground">
+                      <p className="mt-2 truncate text-sm font-semibold leading-snug text-foreground">
                         {isEn ? `${skinLabel} Skin` : `Pele ${skinLabel}`}
                       </p>
-                      <p className="text-xs text-muted-foreground">{goalLabel}</p>
+                      <p className="truncate text-xs text-muted-foreground">{goalLabel}</p>
                     </div>
                     <button
                       type="button"
                       onClick={() => setActiveTab('ritual')}
-                      className="mv-btn-3d-light h-9 w-full rounded-full text-[10px] font-semibold uppercase tracking-[0.08em]"
+                      className="mv-btn-3d-light h-11 w-full rounded-full px-2 text-[10px] font-semibold uppercase tracking-[0.08em]"
                     >
                       {isEn ? 'Edit Ritual' : 'Editar Ritual'}
                     </button>
@@ -894,7 +901,7 @@ export function AccountView({
                 </div>
 
                 {/* Concierge & Preferences Card */}
-                <section className="mv-soft-card flex flex-col gap-4 p-5 sm:p-6">
+                <section className="mv-soft-card flex min-w-0 flex-col gap-4 p-5 sm:p-6">
                   <span className="eyebrow flex items-center gap-2 text-muted-foreground">
                     <ShieldCheck aria-hidden="true" className="size-3.5 text-[#ffb300]" />
                     {isEn ? 'Porto Concierge' : 'Concierge Porto'}
@@ -939,7 +946,7 @@ export function AccountView({
           {/* ==================== TAB 2: O MEU RITUAL ==================== */}
           {activeTab === 'ritual' && (
             <div className="grid gap-5 lg:grid-cols-12">
-              <section className="mv-soft-card flex flex-col gap-5 p-5 sm:p-6 lg:col-span-6">
+              <section className="mv-soft-card flex min-w-0 flex-col gap-5 p-5 sm:p-6 lg:col-span-6">
                 <div>
                   <span className="eyebrow flex items-center gap-2 text-muted-foreground">
                     <Sparkles aria-hidden="true" className="size-3.5 text-[#ffb300]" />
@@ -1020,7 +1027,7 @@ export function AccountView({
                 </div>
               </section>
 
-              <section className="mv-soft-card flex flex-col justify-between gap-5 p-5 sm:p-6 lg:col-span-6">
+              <section className="mv-soft-card flex min-w-0 flex-col justify-between gap-5 p-5 sm:p-6 lg:col-span-6">
                 <div>
                   <span className="eyebrow flex items-center gap-2 text-muted-foreground">
                     <span aria-hidden="true" className="size-1.5 rounded-full bg-[#ffb300]" />
@@ -1130,7 +1137,7 @@ export function AccountView({
                 </button>
               </div>
 
-              <div className="flex w-full justify-center">
+              <div className="flex w-full justify-center overflow-x-clip">
                 <UserProfile
                   routing="path"
                   path={withLocalePath('/account', locale)}
