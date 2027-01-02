@@ -143,7 +143,7 @@ export const dictionaries = {
       shippingCopy: (threshold: string) =>
         `Envio gratuito em todas as encomendas superiores a ${threshold}. As encomendas saem do nosso estúdio no Porto no prazo de 1 a 2 dias úteis e chegam em 2 a 4 dias úteis em Portugal e na UE. Cada encomenda inclui duas amostras gratuitas.`,
       returnsCopy:
-        'Se uma fórmula não for a ideal para si, solicite uma devolução no prazo de 30 dias após a entrega, desde que o produto tenha, pelo menos, 50% do conteúdo restante. Envie um e-mail para care@marvelle.com e a nossa equipa enviará uma etiqueta de devolução pré-paga.',
+        'Se uma fórmula não for a ideal para si, solicite uma devolução no prazo de 30 dias após a entrega, desde que o produto tenha, pelo menos, 50% do conteúdo restante. Envie um e-mail para apoio@marvelle.pt e a nossa equipa enviará uma etiqueta de devolução pré-paga.',
       quickSelectAria: (name: string) => `Seleção rápida ${name}`,
       breadcrumbAria: 'Navegação estrutural',
       home: 'Início',
@@ -240,7 +240,7 @@ export const dictionaries = {
         {
           question: 'Posso alterar a minha encomenda após a confirmação?',
           answer:
-            'As encomendas podem ser alteradas no prazo de 2 horas após a confirmação. Envie um e-mail para care@marvelle.com com o número da encomenda e faremos os possíveis para ajudar.',
+            'As encomendas podem ser alteradas no prazo de 2 horas após a confirmação. Envie um e-mail para apoio@marvelle.pt com o número da encomenda e faremos os possíveis para ajudar.',
         },
         {
           question: 'Enviam para fora da União Europeia?',
@@ -296,7 +296,7 @@ export const dictionaries = {
       globalEyebrow: 'Erro da aplicação',
       globalHeading: 'Não foi possível carregar a loja.',
       globalCopy:
-        'Ocorreu um erro inesperado na aplicação. Tente recarregar a página ou contacte o nosso apoio ao cliente em care@marvelle.com.',
+        'Ocorreu um erro inesperado na aplicação. Tente recarregar a página ou contacte o nosso apoio ao cliente em apoio@marvelle.pt.',
       reload: 'Recarregar página',
     },
   },
@@ -441,7 +441,7 @@ export const dictionaries = {
       shippingCopy: (threshold: string) =>
         `Complimentary shipping on all orders over ${threshold}. Orders leave our Porto studio within 1–2 business days and arrive in 2–4 business days across Portugal and the EU. Every order includes two complimentary samples.`,
       returnsCopy:
-        'If a formula is not right for you, request a return within 30 days of delivery provided the product is at least 50% full. Email care@marvelle.com and our team will arrange a prepaid return label.',
+        'If a formula is not right for you, request a return within 30 days of delivery provided the product is at least 50% full. Email apoio@marvelle.pt and our team will arrange a prepaid return label.',
       quickSelectAria: (name: string) => `Quick select ${name}`,
       breadcrumbAria: 'Breadcrumb',
       home: 'Home',
@@ -537,7 +537,7 @@ export const dictionaries = {
         {
           question: 'Can I amend my order after placing it?',
           answer:
-            'Orders can be amended within 2 hours of confirmation. Email care@marvelle.com with your order number and we will do our best to assist.',
+            'Orders can be amended within 2 hours of confirmation. Email apoio@marvelle.pt with your order number and we will do our best to assist.',
         },
         {
           question: 'Do you ship outside the European Union?',
@@ -593,7 +593,7 @@ export const dictionaries = {
       globalEyebrow: 'Application error',
       globalHeading: 'Unable to load the store.',
       globalCopy:
-        'An unexpected application error occurred. Please try reloading the page or contact our client care team at care@marvelle.com.',
+        'An unexpected application error occurred. Please try reloading the page or contact our client care team at apoio@marvelle.pt.',
       reload: 'Reload page',
     },
   },

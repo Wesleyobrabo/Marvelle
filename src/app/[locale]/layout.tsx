@@ -101,7 +101,7 @@ export default async function LocaleLayout({
           '@type': 'ImageObject',
           url: `${canonicalSiteUrl}/brand/marvelle-mark-dark.png`,
         },
-        email: 'care@marvelle.com',
+        email: 'apoio@marvelle.pt',
         ...(socialUrls.length > 0 ? { sameAs: socialUrls } : {}),
         address: {
           '@type': 'PostalAddress',

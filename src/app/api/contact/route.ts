@@ -148,7 +148,7 @@ export async function POST(request: Request) {
       })
       provider = 'shopify'
     } else if (resendKey) {
-      const inbox = process.env.CONTACT_INBOX_EMAIL || 'care@marvelle.com'
+      const inbox = process.env.CONTACT_INBOX_EMAIL || 'apoio@marvelle.pt'
       const from = process.env.RESEND_FROM_EMAIL || 'Marvelle Client Care <onboarding@resend.dev>'
 
       const response = await fetch('https://api.resend.com/emails', {

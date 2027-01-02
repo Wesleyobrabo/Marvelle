@@ -31,7 +31,7 @@ export const LEGAL_ENTITY = {
   name: process.env.NEXT_PUBLIC_COMPANY_NAME?.trim() || 'Marvelle',
   nif: process.env.NEXT_PUBLIC_COMPANY_NIF?.trim() || null,
   address: 'Rua José Gomes Ferreira 18, 2720-225 Reboleira, Portugal',
-  email: 'care@marvelle.com',
+  email: 'apoio@marvelle.pt',
   cnpdUrl: 'https://www.cnpd.pt',
   cicapUrl: 'https://www.cicap.pt',
   livroReclamacoesUrl: 'https://www.livroreclamacoes.pt',
@@ -75,7 +75,7 @@ export function getRefundPolicy(locale: Locale = DEFAULT_LOCALE): PolicyDocument
             },
             {
               type: 'paragraph',
-              text: 'To exercise your statutory right of withdrawal, notify us before the 14-day period expires by emailing care@marvelle.com with your order number and an unequivocal statement of withdrawal. For hygiene and health protection reasons (Article 17(1)(e) of Decree-Law 24/2014), sealed cosmetic products that have been unsealed after delivery may fall outside the statutory withdrawal right, without prejudice to our voluntary 30-day satisfaction policy below.',
+              text: 'To exercise your statutory right of withdrawal, notify us before the 14-day period expires by emailing apoio@marvelle.pt with your order number and an unequivocal statement of withdrawal. For hygiene and health protection reasons (Article 17(1)(e) of Decree-Law 24/2014), sealed cosmetic products that have been unsealed after delivery may fall outside the statutory withdrawal right, without prejudice to our voluntary 30-day satisfaction policy below.',
             },
           ],
         },
@@ -101,7 +101,7 @@ export function getRefundPolicy(locale: Locale = DEFAULT_LOCALE): PolicyDocument
               type: 'list',
               items: [
                 {
-                  text: 'Email care@marvelle.com with your order number and the item(s) you wish to return.',
+                  text: 'Email apoio@marvelle.pt with your order number and the item(s) you wish to return.',
                 },
                 {
                   text: 'Once approved, our client care team sends you a prepaid return label and packing instructions.',
@@ -143,7 +143,7 @@ export function getRefundPolicy(locale: Locale = DEFAULT_LOCALE): PolicyDocument
           blocks: [
             {
               type: 'paragraph',
-              text: 'If your order arrives damaged, defective, or contains an incorrect item, email care@marvelle.com with your order number and photographs of the item and packaging (ideally within 48 hours of delivery so we can resolve it promptly). We will arrange a replacement or a full refund, including all shipping charges, at no cost to you.',
+              text: 'If your order arrives damaged, defective, or contains an incorrect item, email apoio@marvelle.pt with your order number and photographs of the item and packaging (ideally within 48 hours of delivery so we can resolve it promptly). We will arrange a replacement or a full refund, including all shipping charges, at no cost to you.',
             },
             {
               type: 'paragraph',
@@ -219,7 +219,7 @@ export function getRefundPolicy(locale: Locale = DEFAULT_LOCALE): PolicyDocument
           },
           {
             type: 'paragraph',
-            text: 'Para exercer o direito de livre resolução, comunique-nos a sua decisão antes do termo do prazo de 14 dias através do e-mail care@marvelle.com, indicando o número da encomenda. Por motivos de proteção da saúde e de higiene (artigo 17.º, n.º 1, alínea e) do DL 24/2014), os produtos cosméticos selados cuja selagem tenha sido violada após a entrega podem ficar excluídos do direito legal de livre resolução — sem prejuízo da nossa garantia comercial voluntária de 30 dias abaixo descrita.',
+            text: 'Para exercer o direito de livre resolução, comunique-nos a sua decisão antes do termo do prazo de 14 dias através do e-mail apoio@marvelle.pt, indicando o número da encomenda. Por motivos de proteção da saúde e de higiene (artigo 17.º, n.º 1, alínea e) do DL 24/2014), os produtos cosméticos selados cuja selagem tenha sido violada após a entrega podem ficar excluídos do direito legal de livre resolução — sem prejuízo da nossa garantia comercial voluntária de 30 dias abaixo descrita.',
           },
         ],
       },
@@ -245,7 +245,7 @@ export function getRefundPolicy(locale: Locale = DEFAULT_LOCALE): PolicyDocument
             type: 'list',
             items: [
               {
-                text: 'Envie um e-mail para care@marvelle.com com o número da encomenda e o(s) artigo(s) que pretende devolver.',
+                text: 'Envie um e-mail para apoio@marvelle.pt com o número da encomenda e o(s) artigo(s) que pretende devolver.',
               },
               {
                 text: 'Após validação, a nossa equipa de apoio ao cliente envia-lhe uma etiqueta de devolução pré-paga e instruções de acondicionamento.',
@@ -287,7 +287,7 @@ export function getRefundPolicy(locale: Locale = DEFAULT_LOCALE): PolicyDocument
         blocks: [
           {
             type: 'paragraph',
-            text: 'Se a sua encomenda chegar danificada, com defeito ou com um artigo incorreto, envie um e-mail para care@marvelle.com com o número da encomenda e fotografias do produto e da embalagem (idealmente no prazo de 48 horas após a entrega para agilizar a resolução). Procederemos à substituição ou ao reembolso integral, incluindo custos de envio, sem encargos para si.',
+            text: 'Se a sua encomenda chegar danificada, com defeito ou com um artigo incorreto, envie um e-mail para apoio@marvelle.pt com o número da encomenda e fotografias do produto e da embalagem (idealmente no prazo de 48 horas após a entrega para agilizar a resolução). Procederemos à substituição ou ao reembolso integral, incluindo custos de envio, sem encargos para si.',
           },
           {
             type: 'paragraph',
@@ -370,7 +370,7 @@ export function getPrivacyPolicy(locale: Locale = DEFAULT_LOCALE): PolicyDocumen
             },
             {
               type: 'paragraph',
-              text: 'For any privacy enquiry or to exercise your data protection rights, contact us at care@marvelle.com.',
+              text: 'For any privacy enquiry or to exercise your data protection rights, contact us at apoio@marvelle.pt.',
             },
           ],
         },
@@ -552,7 +552,7 @@ export function getPrivacyPolicy(locale: Locale = DEFAULT_LOCALE): PolicyDocumen
             },
             {
               type: 'paragraph',
-              text: 'To exercise any of these rights, email care@marvelle.com. We respond within one business day and fulfil formal requests within the statutory 30-day period.',
+              text: 'To exercise any of these rights, email apoio@marvelle.pt. We respond within one business day and fulfil formal requests within the statutory 30-day period.',
             },
             {
               type: 'paragraph',
@@ -595,7 +595,7 @@ export function getPrivacyPolicy(locale: Locale = DEFAULT_LOCALE): PolicyDocumen
           },
           {
             type: 'paragraph',
-            text: 'Para qualquer questão relacionada com privacidade ou para exercer os seus direitos de titular de dados, contacte-nos através de care@marvelle.com.',
+            text: 'Para qualquer questão relacionada com privacidade ou para exercer os seus direitos de titular de dados, contacte-nos através de apoio@marvelle.pt.',
           },
         ],
       },
@@ -777,7 +777,7 @@ export function getPrivacyPolicy(locale: Locale = DEFAULT_LOCALE): PolicyDocumen
           },
           {
             type: 'paragraph',
-            text: 'Para exercer qualquer um destes direitos, envie um e-mail para care@marvelle.com. Respondemos habitualmente no prazo de um dia útil e damos resposta formal no prazo legal máximo de 30 dias.',
+            text: 'Para exercer qualquer um destes direitos, envie um e-mail para apoio@marvelle.pt. Respondemos habitualmente no prazo de um dia útil e damos resposta formal no prazo legal máximo de 30 dias.',
           },
           {
             type: 'paragraph',
@@ -915,7 +915,7 @@ export function getTermsOfService(locale: Locale = DEFAULT_LOCALE): PolicyDocume
           blocks: [
             {
               type: 'paragraph',
-              text: 'Client accounts are powered by Clerk. You are responsible for keeping your credentials confidential and for all activity under your account. Notify care@marvelle.com immediately if you suspect unauthorised access. You may close your account at any time.',
+              text: 'Client accounts are powered by Clerk. You are responsible for keeping your credentials confidential and for all activity under your account. Notify apoio@marvelle.pt immediately if you suspect unauthorised access. You may close your account at any time.',
             },
           ],
         },
@@ -971,7 +971,7 @@ export function getTermsOfService(locale: Locale = DEFAULT_LOCALE): PolicyDocume
             },
             {
               type: 'paragraph',
-              text: 'You may also submit a formal complaint via the Portuguese Electronic Complaints Book (Livro de Reclamações Eletrónico) at https://www.livroreclamacoes.pt. Please reach out to care@marvelle.com first — our client care team resolves most issues promptly.',
+              text: 'You may also submit a formal complaint via the Portuguese Electronic Complaints Book (Livro de Reclamações Eletrónico) at https://www.livroreclamacoes.pt. Please reach out to apoio@marvelle.pt first — our client care team resolves most issues promptly.',
             },
           ],
         },
@@ -1090,7 +1090,7 @@ export function getTermsOfService(locale: Locale = DEFAULT_LOCALE): PolicyDocume
         blocks: [
           {
             type: 'paragraph',
-            text: 'A autenticação das contas de cliente é assegurada pelo Clerk. É responsável pela confidencialidade das suas credenciais e pela atividade realizada na sua conta. Contacte imediatamente care@marvelle.com caso suspeite de acesso não autorizado. Pode solicitar o encerramento da conta a qualquer momento.',
+            text: 'A autenticação das contas de cliente é assegurada pelo Clerk. É responsável pela confidencialidade das suas credenciais e pela atividade realizada na sua conta. Contacte imediatamente apoio@marvelle.pt caso suspeite de acesso não autorizado. Pode solicitar o encerramento da conta a qualquer momento.',
           },
         ],
       },
@@ -1146,7 +1146,7 @@ export function getTermsOfService(locale: Locale = DEFAULT_LOCALE): PolicyDocume
           },
           {
             type: 'paragraph',
-            text: 'Encontra-se igualmente disponível o Livro de Reclamações Eletrónico em https://www.livroreclamacoes.pt. Em caso de qualquer questão, contacte-nos primeiro através de care@marvelle.com — a nossa equipa resolve a maioria das situações com rapidez.',
+            text: 'Encontra-se igualmente disponível o Livro de Reclamações Eletrónico em https://www.livroreclamacoes.pt. Em caso de qualquer questão, contacte-nos primeiro através de apoio@marvelle.pt — a nossa equipa resolve a maioria das situações com rapidez.',
           },
         ],
       },

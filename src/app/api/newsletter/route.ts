@@ -173,7 +173,7 @@ async function notifyViaResend(email: string, locale: string): Promise<boolean> 
   const apiKey = process.env.RESEND_API_KEY
   if (!apiKey) return false
 
-  const inbox = process.env.CONTACT_INBOX_EMAIL || 'care@marvelle.com'
+  const inbox = process.env.CONTACT_INBOX_EMAIL || 'apoio@marvelle.pt'
   const from = process.env.RESEND_FROM_EMAIL || 'Marvelle <onboarding@resend.dev>'
 
   const response = await fetch('https://api.resend.com/emails', {

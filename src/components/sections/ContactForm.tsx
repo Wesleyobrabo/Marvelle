@@ -59,8 +59,8 @@ export function ContactForm() {
         } else {
           setErrorText(
             isEn
-              ? 'Unable to send your message right now. Please email care@marvelle.com.'
-              : 'Não foi possível enviar a mensagem agora. Por favor, escreva para care@marvelle.com.',
+              ? 'Unable to send your message right now. Please email apoio@marvelle.pt.'
+              : 'Não foi possível enviar a mensagem agora. Por favor, escreva para apoio@marvelle.pt.',
           )
         }
         return
@@ -76,8 +76,8 @@ export function ContactForm() {
       setStatus('error')
       setErrorText(
         isEn
-          ? 'Unable to send your message right now. Please email care@marvelle.com.'
-          : 'Não foi possível enviar a mensagem agora. Por favor, escreva para care@marvelle.com.',
+          ? 'Unable to send your message right now. Please email apoio@marvelle.pt.'
+          : 'Não foi possível enviar a mensagem agora. Por favor, escreva para apoio@marvelle.pt.',
       )
     }
   }

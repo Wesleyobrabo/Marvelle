@@ -90,10 +90,10 @@ export default async function ClientCarePage({ params }: ClientCarePageProps) {
         <p className="max-w-[68ch] text-pretty text-sm leading-relaxed text-muted-foreground">
           {t.shippingP2Before}{' '}
           <a
-            href="mailto:care@marvelle.com"
+            href="mailto:apoio@marvelle.pt"
             className="inline-flex min-h-11 items-center text-foreground underline underline-offset-4"
           >
-            care@marvelle.com
+            apoio@marvelle.pt
           </a>{' '}
           {t.shippingP2After}
         </p>
@@ -120,10 +120,10 @@ export default async function ClientCarePage({ params }: ClientCarePageProps) {
         </p>
         <div className="flex flex-col items-start gap-1">
           <a
-            href="mailto:care@marvelle.com"
+            href="mailto:apoio@marvelle.pt"
             className="inline-flex min-h-11 items-center text-sm text-foreground underline underline-offset-4 transition-colors duration-150 ease-editorial hover:text-muted-foreground"
           >
-            care@marvelle.com
+            apoio@marvelle.pt
           </a>
           {SUPPORT_PHONE && (
             <a
