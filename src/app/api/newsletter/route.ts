@@ -10,10 +10,49 @@ type NewsletterPayload = {
   website?: unknown // honeypot
 }
 
-async function subscribeViaKlaviyo(email: string): Promise<boolean> {
+type ProviderResult =
+  | { handled: true; alreadySubscribed: boolean }
+  | { handled: false }
+
+async function subscribeViaKlaviyo(email: string): Promise<ProviderResult> {
   const apiKey = process.env.KLAVIYO_API_KEY
   const listId = process.env.KLAVIYO_LIST_ID
-  if (!apiKey || !listId) return false
+  if (!apiKey || !listId) return { handled: false }
+
+  // Fast, safe pre-check: detect if this email already has active marketing consent in Klaviyo.
+  try {
+    const filter = encodeURIComponent(`equals(email,"${email}")`)
+    const lookupRes = await fetch(
+      `https://a.klaviyo.com/api/profiles/?filter=${filter}&additional-fields[profile]=subscriptions`,
+      {
+        method: 'GET',
+        signal: AbortSignal.timeout(4000),
+        headers: {
+          Authorization: `Klaviyo-API-Key ${apiKey}`,
+          Accept: 'application/json',
+          revision: '2024-10-15',
+        },
+      },
+    )
+
+    if (lookupRes.ok) {
+      const lookupJson = (await lookupRes.json()) as {
+        data?: {
+          attributes?: {
+            subscriptions?: {
+              email?: { marketing?: { consent?: string } }
+            }
+          }
+        }[]
+      }
+      const consent = lookupJson.data?.[0]?.attributes?.subscriptions?.email?.marketing?.consent
+      if (consent === 'SUBSCRIBED') {
+        return { handled: true, alreadySubscribed: true }
+      }
+    }
+  } catch {
+    // Non-fatal: if lookup fails or times out, fall through to bulk subscribe job.
+  }
 
   const response = await fetch('https://a.klaviyo.com/api/profile-subscription-bulk-create-jobs/', {
     method: 'POST',
@@ -51,13 +90,13 @@ async function subscribeViaKlaviyo(email: string): Promise<boolean> {
   if (!response.ok) {
     throw new Error(`Klaviyo responded with ${response.status}`)
   }
-  return true
+  return { handled: true, alreadySubscribed: false }
 }
 
-async function subscribeViaShopifyAdmin(email: string, locale: string): Promise<boolean> {
+async function subscribeViaShopifyAdmin(email: string, locale: string): Promise<ProviderResult> {
   const domain = process.env.SHOPIFY_STORE_DOMAIN?.replace(/^https?:\/\//, '').replace(/\/$/, '')
   const adminToken = process.env.SHOPIFY_ADMIN_ACCESS_TOKEN
-  if (!domain || !adminToken) return false
+  if (!domain || !adminToken) return { handled: false }
 
   const apiVersion = process.env.SHOPIFY_API_VERSION ?? '2025-10'
   const endpoint = `https://${domain}/admin/api/${apiVersion}/graphql.json`
@@ -119,13 +158,21 @@ async function subscribeViaShopifyAdmin(email: string, locale: string): Promise<
 
   if (alreadyExists) {
     const lookupData = await adminGraphql<{
-      customers?: { nodes?: { id?: string }[] }
+      customers?: {
+        nodes?: {
+          id?: string
+          emailMarketingConsent?: { marketingState?: string } | null
+        }[]
+      }
     }>(
       `
         query NewsletterFindCustomer($query: String!) {
           customers(first: 1, query: $query) {
             nodes {
               id
+              emailMarketingConsent {
+                marketingState
+              }
             }
           }
         }
@@ -133,7 +180,14 @@ async function subscribeViaShopifyAdmin(email: string, locale: string): Promise<
       { query: `email:${email}` },
     )
 
-    const customerId = lookupData.customers?.nodes?.[0]?.id
+    const existingCustomer = lookupData.customers?.nodes?.[0]
+    const customerId = existingCustomer?.id
+    const marketingState = existingCustomer?.emailMarketingConsent?.marketingState
+
+    if (marketingState === 'SUBSCRIBED') {
+      return { handled: true, alreadySubscribed: true }
+    }
+
     if (customerId) {
       const updateData = await adminGraphql<{
         customerEmailMarketingConsentUpdate?: { userErrors?: { message?: string }[] }
@@ -166,7 +220,7 @@ async function subscribeViaShopifyAdmin(email: string, locale: string): Promise<
     }
   }
 
-  return true
+  return { handled: true, alreadySubscribed: false }
 }
 
 async function notifyViaResend(email: string, locale: string): Promise<boolean> {
@@ -226,7 +280,7 @@ export async function POST(request: Request) {
 
     // Silently succeed on honeypot spam
     if (typeof body.website === 'string' && body.website.trim().length > 0) {
-      return NextResponse.json({ ok: true })
+      return NextResponse.json({ ok: true, alreadySubscribed: false })
     }
 
     const email = typeof body.email === 'string' ? body.email.trim().toLowerCase() : ''
@@ -237,28 +291,39 @@ export async function POST(request: Request) {
     }
 
     let provider: 'klaviyo' | 'shopify' | 'resend' | 'log' = 'log'
-    if (await subscribeViaKlaviyo(email)) {
+    let alreadySubscribed = false
+
+    const klaviyoResult = await subscribeViaKlaviyo(email)
+    if (klaviyoResult.handled) {
       provider = 'klaviyo'
-    } else if (await subscribeViaShopifyAdmin(email, locale)) {
-      provider = 'shopify'
-    } else if (await notifyViaResend(email, locale)) {
-      provider = 'resend'
-    } else if (process.env.NODE_ENV === 'production') {
-      console.error('[newsletter] provider not configured in production', {
-        provider,
-        locale,
-        timestamp: new Date().toISOString(),
-      })
-      return NextResponse.json({ ok: false, error: 'service_unavailable' }, { status: 503 })
+      alreadySubscribed = klaviyoResult.alreadySubscribed
     } else {
-      console.info('[newsletter] subscription recorded (configure KLAVIYO/SHOPIFY_ADMIN/RESEND to sync):', {
-        provider,
-        locale,
-        timestamp: new Date().toISOString(),
-      })
+      const shopifyResult = await subscribeViaShopifyAdmin(email, locale)
+      if (shopifyResult.handled) {
+        provider = 'shopify'
+        alreadySubscribed = shopifyResult.alreadySubscribed
+      } else if (await notifyViaResend(email, locale)) {
+        provider = 'resend'
+      } else if (process.env.NODE_ENV === 'production') {
+        console.error('[newsletter] provider not configured in production', {
+          provider,
+          locale,
+          timestamp: new Date().toISOString(),
+        })
+        return NextResponse.json({ ok: false, error: 'service_unavailable' }, { status: 503 })
+      } else {
+        console.info(
+          '[newsletter] subscription recorded (configure KLAVIYO/SHOPIFY_ADMIN/RESEND to sync):',
+          {
+            provider,
+            locale,
+            timestamp: new Date().toISOString(),
+          },
+        )
+      }
     }
 
-    return NextResponse.json({ ok: true })
+    return NextResponse.json({ ok: true, alreadySubscribed })
   } catch (error) {
     console.error('[newsletter] failed to process subscription:', {
       error: error instanceof Error ? error.message : 'unknown_error',

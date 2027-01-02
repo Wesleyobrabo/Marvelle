@@ -5,7 +5,7 @@ import { useState, type FormEvent } from 'react'
 import { useLocale } from '@/components/i18n/LocaleProvider'
 import { cn } from '@/lib/utils'
 
-type Status = 'idle' | 'submitting' | 'error' | 'server_error' | 'success'
+type Status = 'idle' | 'submitting' | 'error' | 'server_error' | 'success' | 'already_subscribed'
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/
 
@@ -37,7 +37,15 @@ export function NewsletterForm() {
         return
       }
 
-      setStatus('success')
+      let alreadySubscribed = false
+      try {
+        const data = (await response.json()) as { alreadySubscribed?: boolean }
+        alreadySubscribed = data?.alreadySubscribed === true
+      } catch {
+        alreadySubscribed = false
+      }
+
+      setStatus(alreadySubscribed ? 'already_subscribed' : 'success')
       setEmail('')
       setWebsite('')
     } catch {
@@ -94,16 +102,30 @@ export function NewsletterForm() {
         id="newsletter-status"
         role="status"
         aria-live="polite"
-        className="min-h-[18px] text-xs leading-relaxed text-white/75"
+        className={cn(
+          'flex min-h-[18px] items-start gap-2 text-xs leading-relaxed',
+          status === 'already_subscribed' || status === 'success'
+            ? 'text-white/95'
+            : 'text-white/75',
+        )}
       >
-        {status === 'error' && t.error}
-        {status === 'server_error' &&
-          (locale === 'en'
-            ? 'Something went wrong. Please try again in a moment.'
-            : 'Ocorreu um erro ao subscrever. Por favor, tente novamente.')}
-        {status === 'submitting' && (locale === 'en' ? 'Subscribing…' : 'A subscrever…')}
-        {status === 'success' && t.success}
-        {status === 'idle' && t.idle}
+        {(status === 'already_subscribed' || status === 'success') && (
+          <span
+            aria-hidden="true"
+            className="mt-1.5 size-1.5 shrink-0 rounded-full bg-[#ffb300]"
+          />
+        )}
+        <span>
+          {status === 'error' && t.error}
+          {status === 'server_error' &&
+            (locale === 'en'
+              ? 'Something went wrong. Please try again in a moment.'
+              : 'Ocorreu um erro ao subscrever. Por favor, tente novamente.')}
+          {status === 'submitting' && (locale === 'en' ? 'Subscribing…' : 'A subscrever…')}
+          {status === 'success' && t.success}
+          {status === 'already_subscribed' && t.alreadySubscribed}
+          {status === 'idle' && t.idle}
+        </span>
       </p>
     </form>
   )

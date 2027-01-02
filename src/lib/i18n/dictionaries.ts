@@ -194,6 +194,8 @@ export const dictionaries = {
       subscribeAria: 'Subscrever a newsletter',
       error: 'Por favor, introduza um endereço de e-mail válido.',
       success: 'Obrigado — bem-vindo à lista.',
+      alreadySubscribed:
+        'Este e-mail já faz parte da lista Marvelle — continuará a receber as nossas cartas mensais.',
       idle: 'Uma carta por mês. Cancele quando quiser.',
     },
     footer: {
@@ -491,6 +493,8 @@ export const dictionaries = {
       subscribeAria: 'Subscribe to the newsletter',
       error: 'Please enter a valid email address.',
       success: 'Thank you — welcome to the list.',
+      alreadySubscribed:
+        'This email is already on the Marvelle list — you’ll continue receiving our monthly letters.',
       idle: 'One letter a month. Unsubscribe anytime.',
     },
     footer: {
