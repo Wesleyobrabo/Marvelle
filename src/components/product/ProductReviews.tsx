@@ -258,7 +258,7 @@ export function ProductReviews({
                       type="button"
                       onClick={() => setRating(star)}
                       aria-label={`${star} ${isEn ? 'stars' : 'estrelas'}`}
-                      className="mv-btn-3d-light flex size-10 items-center justify-center rounded-full"
+                      className="mv-btn-3d-light flex size-11 items-center justify-center rounded-full"
                     >
                       <Star
                         aria-hidden="true"

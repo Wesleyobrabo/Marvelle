@@ -29,8 +29,8 @@ export async function ProductGridSection({
       aria-label={headingId ? undefined : dict.nav.featuredProductsAria}
       className="w-full bg-[#ffffff]"
     >
-      <div className="mx-auto w-full max-w-[1600px] px-4 py-14 sm:px-6 lg:px-10 lg:py-20">
-      <div className="mb-8 flex flex-wrap items-end justify-between gap-x-8 gap-y-3 lg:mb-10">
+      <div className="mx-auto w-full max-w-[1600px] px-4 py-10 sm:px-6 sm:py-14 lg:px-10 lg:py-20">
+      <div className="mb-6 flex flex-wrap items-end justify-between gap-x-8 gap-y-3 lg:mb-10">
         <div className="flex max-w-[560px] flex-col gap-2">
           {section.title && (
             <h2

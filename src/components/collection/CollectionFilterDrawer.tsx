@@ -59,7 +59,7 @@ export function CollectionFilterDrawer({
             <span aria-hidden="true" className="size-1.5 rounded-full bg-foreground" />
             {t.filterAndSort}
           </DrawerTitle>
-          <DrawerCloseButton />
+          <DrawerCloseButton className="size-11" />
         </div>
         <DrawerDescription className="sr-only">
           {t.filterDrawerDesc}

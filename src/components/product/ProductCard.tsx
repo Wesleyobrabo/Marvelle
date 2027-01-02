@@ -97,7 +97,7 @@ export function ProductCard({
         <WishlistButton
           handle={product.handle}
           productTitle={product.title}
-          className="absolute bottom-2.5 right-2.5 z-10 size-8"
+          className="absolute right-2 top-2 z-10 size-9 sm:size-10"
         />
       </div>
 
@@ -108,11 +108,25 @@ export function ProductCard({
         >
           {product.title}
         </Link>
-        <p className="mt-1 text-xs font-medium tabular-nums text-foreground/70">
-          {soldOut
-            ? t.soldOut
-            : `${priceVaries ? t.fromPrice : ''}${formatMoney(product.priceRange.minVariantPrice, locale)}`}
-        </p>
+        <div className="mt-1 flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5">
+          <p
+            className={cn(
+              'text-[13px] font-semibold tabular-nums',
+              soldOut ? 'text-muted-foreground' : 'text-foreground',
+            )}
+          >
+            {soldOut
+              ? t.soldOut
+              : `${priceVaries ? t.fromPrice : ''}${formatMoney(product.priceRange.minVariantPrice, locale)}`}
+          </p>
+          {product.variants.length > 1 && !soldOut && (
+            <span className="text-[10px] font-medium uppercase tracking-[0.08em] text-muted-foreground">
+              {locale === 'en'
+                ? `${product.variants.length} options`
+                : `${product.variants.length} opções`}
+            </span>
+          )}
+        </div>
       </div>
 
       {/* Single accessible quick-add button (no DOM duplication) */}
@@ -123,7 +137,7 @@ export function ProductCard({
         aria-label={t.quickAddAria(product.title, soldOut)}
         className={cn(
           quickAddBaseClass,
-          'mv-btn-3d-light mv-no-select mt-3 flex h-10 w-full',
+          'mv-btn-3d-light mv-no-select mt-3 flex h-11 w-full border-black/12 bg-[#ffffff] text-foreground hover:border-[#000000] hover:bg-[#000000] hover:text-[#ffffff]',
         )}
       >
         {soldOut ? t.soldOut : isAdding ? t.adding : t.quickAdd}

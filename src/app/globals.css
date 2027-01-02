@@ -60,7 +60,8 @@
   --border: #d9d9d9;
   --input: #000000;
   --ring: #ffb300;
-  --surface: #f5f5f5;
+  --surface: #f5f4f2;
+  --mv-sheet-bg: #f4f3f1;
   --radius: 0px;
 }
 
@@ -77,6 +78,13 @@
 
   body {
     @apply bg-background font-sans text-foreground antialiased;
+    overflow-x: clip;
+  }
+
+  a,
+  button,
+  [role='button'] {
+    touch-action: manipulation;
   }
 
   ::selection {
@@ -139,9 +147,9 @@
     position: fixed;
     inset: 0;
     z-index: 60;
-    background-color: rgb(0 0 0 / 0.28);
-    backdrop-filter: blur(3px);
-    -webkit-backdrop-filter: blur(3px);
+    background-color: rgb(0 0 0 / 0.34);
+    backdrop-filter: blur(5px);
+    -webkit-backdrop-filter: blur(5px);
   }
 
   .drawer-panel {
@@ -150,6 +158,7 @@
     display: flex;
     flex-direction: column;
     overflow: hidden;
+    overscroll-behavior: contain;
     background-color: var(--background);
     color: var(--foreground);
   }
@@ -162,12 +171,12 @@
     left: 0;
     right: 0;
     max-height: 88vh;
-    max-height: 88dvh;
+    max-height: min(88dvh, calc(100dvh - env(safe-area-inset-top) - 1rem));
     border-top: 1px solid var(--border);
   }
 
   .drawer-panel[data-layout='dock'] {
-    max-height: 76dvh;
+    max-height: min(76dvh, calc(100dvh - env(safe-area-inset-top) - 1.25rem));
     border-top: 0;
     background-color: transparent;
     overflow: visible;
@@ -224,15 +233,15 @@
   }
 
   /*
-   * Sculpted 3D Neumorphism (Achromatic White/Black AMOLED + Mango Yellow #FFB300).
+   * Sculpted 3D Neumorphism (Warm Alabaster / AMOLED Black + Mango Yellow #FFB300).
    */
   .mv-soft-card {
     border-radius: 30px;
     border: 1px solid rgb(0 0 0 / 0.06);
-    background: #f0f0f0;
+    background: #f4f3f1;
     box-shadow:
-      14px 14px 28px #cccccc,
-      -14px -14px 28px #ffffff;
+      12px 12px 26px rgb(0 0 0 / 0.1),
+      -12px -12px 26px #ffffff;
     transition:
       transform 220ms var(--ease-editorial),
       box-shadow 220ms var(--ease-editorial),
@@ -242,9 +251,11 @@
   @media (max-width: 639px) {
     .mv-soft-card {
       border-radius: 26px;
+      border-color: rgb(0 0 0 / 0.05);
+      background: #f5f4f2;
       box-shadow:
-        10px 10px 22px #cccccc,
-        -10px -10px 22px #ffffff;
+        6px 6px 16px rgb(0 0 0 / 0.08),
+        -6px -6px 16px #ffffff;
     }
   }
 
@@ -252,18 +263,21 @@
     transform: scale(0.985);
     border-color: #ffb300;
     box-shadow:
-      7px 7px 16px #cccccc,
-      -7px -7px 16px #ffffff;
+      6px 6px 14px rgb(0 0 0 / 0.09),
+      -6px -6px 14px #ffffff;
   }
 
   .mv-soft-dock {
     border-radius: 30px;
     border: 1px solid rgb(0 0 0 / 0.08);
-    background: #efefef;
+    background: rgb(244 243 241 / 0.94);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
     box-shadow:
-      0 24px 56px rgb(0 0 0 / 0.3),
-      inset 2px 2px 4px rgb(255 255 255 / 0.9),
-      inset -2px -2px 6px rgb(195 195 195 / 0.7);
+      0 18px 44px rgb(0 0 0 / 0.22),
+      0 4px 12px rgb(0 0 0 / 0.08),
+      inset 2px 2px 4px rgb(255 255 255 / 0.94),
+      inset -2px -2px 6px rgb(198 195 190 / 0.6);
     user-select: none;
     -webkit-user-select: none;
     -webkit-touch-callout: none;
@@ -275,45 +289,47 @@
     border-top-left-radius: 30px;
     border-top-right-radius: 30px;
     border-top: 1px solid rgb(0 0 0 / 0.08);
-    background: #efefef;
+    background: rgb(244 243 241 / 0.95);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
     box-shadow:
-      0 -16px 48px rgb(0 0 0 / 0.24),
-      inset 0 2px 4px rgb(255 255 255 / 0.92);
+      0 -16px 48px rgb(0 0 0 / 0.22),
+      inset 0 2px 4px rgb(255 255 255 / 0.94);
   }
 
   @media (min-width: 1024px) {
     .drawer-panel.mv-soft-sheet[data-layout='responsive'] {
       border-radius: 30px 0 0 30px;
       border-left: 1px solid rgb(0 0 0 / 0.08);
-      background: #efefef;
+      background: var(--mv-sheet-bg);
       box-shadow:
-        -18px 0 54px rgb(0 0 0 / 0.22),
-        inset 2px 0 4px rgb(255 255 255 / 0.9);
+        -18px 0 54px rgb(0 0 0 / 0.2),
+        inset 2px 0 4px rgb(255 255 255 / 0.92);
     }
 
     .drawer-panel.mv-soft-sheet[data-layout='modal'] {
       border-radius: 30px;
       border: 1px solid rgb(0 0 0 / 0.08);
-      background: #efefef;
+      background: var(--mv-sheet-bg);
       box-shadow:
-        0 24px 64px rgb(0 0 0 / 0.28),
-        inset 2px 2px 4px rgb(255 255 255 / 0.92),
-        inset -2px -2px 6px rgb(195 195 195 / 0.7);
+        0 24px 64px rgb(0 0 0 / 0.26),
+        inset 2px 2px 4px rgb(255 255 255 / 0.94),
+        inset -2px -2px 6px rgb(198 195 190 / 0.6);
     }
   }
 
   .mv-soft-inset {
-    background: #e8e8e8;
+    background: #eceae6;
     box-shadow:
-      inset 4px 4px 8px #c6c6c6,
-      inset -4px -4px 8px #ffffff;
+      inset 3px 3px 7px rgb(0 0 0 / 0.11),
+      inset -3px -3px 7px #ffffff;
   }
 
   .mv-soft-raised {
-    background: #efefef;
+    background: #f5f4f2;
     box-shadow:
-      7px 7px 14px #cccccc,
-      -7px -7px 14px #ffffff;
+      6px 6px 14px rgb(0 0 0 / 0.09),
+      -6px -6px 14px #ffffff;
     user-select: none;
     -webkit-user-select: none;
     -webkit-touch-callout: none;
@@ -324,10 +340,10 @@
   }
 
   .mv-soft-raised-sm {
-    background: #efefef;
+    background: #f5f4f2;
     box-shadow:
-      5px 5px 10px #cccccc,
-      -5px -5px 10px #ffffff;
+      4px 4px 10px rgb(0 0 0 / 0.09),
+      -4px -4px 10px #ffffff;
     user-select: none;
     -webkit-user-select: none;
     -webkit-touch-callout: none;
@@ -340,19 +356,19 @@
   .mv-soft-press:active {
     transform: scale(0.97);
     box-shadow:
-      inset 4px 4px 8px #c6c6c6,
-      inset -4px -4px 8px #ffffff;
+      inset 3px 3px 7px rgb(0 0 0 / 0.11),
+      inset -3px -3px 7px #ffffff;
   }
 
   /* Brand signature 3D tactile buttons (matching the Quick Dock) */
   .mv-btn-3d-light {
     border: 1px solid rgb(0 0 0 / 0.08);
-    background: #f2f2f2;
+    background: #f6f5f3;
     color: #000000;
     box-shadow:
-      5px 5px 10px #cccccc,
-      -5px -5px 10px #ffffff,
-      inset 0 1px 1px rgb(255 255 255 / 0.92);
+      4px 4px 10px rgb(0 0 0 / 0.09),
+      -4px -4px 10px #ffffff,
+      inset 0 1px 1px rgb(255 255 255 / 0.94);
     user-select: none;
     -webkit-user-select: none;
     -webkit-touch-callout: none;
@@ -366,14 +382,14 @@
 
   .mv-btn-3d-light:hover:not(:disabled) {
     border-color: rgb(0 0 0 / 0.24);
-    background: #f7f7f7;
+    background: #faf9f7;
   }
 
   .mv-btn-3d-light:active:not(:disabled) {
     transform: scale(0.97);
     box-shadow:
-      inset 4px 4px 8px #c6c6c6,
-      inset -4px -4px 8px #ffffff;
+      inset 3px 3px 7px rgb(0 0 0 / 0.11),
+      inset -3px -3px 7px #ffffff;
   }
 
   .mv-btn-3d-dark {

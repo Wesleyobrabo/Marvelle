@@ -248,13 +248,13 @@ export function ProductPurchasePanel({
                 onClick={() => setQuantity((current) => Math.max(MIN_QUANTITY, current - 1))}
                 disabled={soldOut || quantity <= MIN_QUANTITY}
                 aria-label={dict.cart.decreaseQty}
-                className="mv-soft-raised-sm mv-no-select flex size-10 items-center justify-center rounded-full text-foreground transition-transform duration-150 ease-editorial active:scale-95 disabled:cursor-not-allowed disabled:opacity-35"
+                className="mv-soft-raised-sm mv-no-select flex size-11 items-center justify-center rounded-full text-foreground transition-transform duration-150 ease-editorial active:scale-95 disabled:cursor-not-allowed disabled:opacity-35"
               >
                 <Minus aria-hidden="true" className="size-3.5" strokeWidth={1.6} />
               </button>
               <span
                 aria-live="polite"
-                className="flex h-10 w-9 items-center justify-center text-xs font-semibold tabular-nums text-foreground"
+                className="flex h-11 w-9 items-center justify-center text-xs font-semibold tabular-nums text-foreground"
               >
                 {quantity}
               </span>
@@ -263,7 +263,7 @@ export function ProductPurchasePanel({
                 onClick={() => setQuantity((current) => Math.min(MAX_QUANTITY, current + 1))}
                 disabled={soldOut || quantity >= MAX_QUANTITY}
                 aria-label={dict.cart.increaseQty}
-                className="mv-soft-raised-sm mv-no-select flex size-10 items-center justify-center rounded-full text-foreground transition-transform duration-150 ease-editorial active:scale-95 disabled:cursor-not-allowed disabled:opacity-35"
+                className="mv-soft-raised-sm mv-no-select flex size-11 items-center justify-center rounded-full text-foreground transition-transform duration-150 ease-editorial active:scale-95 disabled:cursor-not-allowed disabled:opacity-35"
               >
                 <Plus aria-hidden="true" className="size-3.5" strokeWidth={1.6} />
               </button>
@@ -276,15 +276,32 @@ export function ProductPurchasePanel({
             disabled={!canAdd}
             className={buttonClasses({
               className:
-                'mv-no-select hidden h-12 w-full rounded-full shadow-[0_6px_18px_rgba(0,0,0,0.18)] active:scale-[0.985] lg:inline-flex',
+                'mv-no-select inline-flex h-12 w-full rounded-full shadow-[0_6px_18px_rgba(0,0,0,0.18)] active:scale-[0.985]',
             })}
           >
-            {addLabel}
+            <span className="lg:hidden">
+              {soldOut
+                ? t.soldOut
+                : isAdding
+                  ? t.adding
+                  : t.addWithPrice(formatMoney(totalPrice, locale))}
+            </span>
+            <span className="hidden lg:inline">{addLabel}</span>
           </button>
-          <p className="flex items-center gap-2 text-[11px] uppercase tracking-[0.08em] text-muted-foreground">
-            <span aria-hidden="true" className="size-1.5 shrink-0 rounded-full bg-foreground" />
-            {t.freeShippingAbove(formattedThreshold)}
-          </p>
+          <ul className="grid grid-cols-1 gap-1.5 pt-0.5 sm:grid-cols-2 sm:gap-2">
+            <li className="flex items-center gap-2 text-[11px] uppercase tracking-[0.08em] text-muted-foreground">
+              <span aria-hidden="true" className="size-1.5 shrink-0 rounded-full bg-[#ffb300]" />
+              <span>{t.freeShippingAbove(formattedThreshold)}</span>
+            </li>
+            <li className="flex items-center gap-2 text-[11px] uppercase tracking-[0.08em] text-muted-foreground">
+              <span aria-hidden="true" className="size-1.5 shrink-0 rounded-full bg-[#ffb300]" />
+              <span>
+                {locale === 'en'
+                  ? '2 free samples · 30-day returns'
+                  : '2 amostras grátis · Devoluções 30 dias'}
+              </span>
+            </li>
+          </ul>
         </div>
 
         <Accordion multiple defaultValue={['details']} className="border-t border-black/[0.08]">
@@ -342,7 +359,7 @@ export function ProductPurchasePanel({
           <Link
             href={withLocalePath(backHref, locale)}
             aria-label={dict.common.back}
-            className="mv-btn-3d-light mv-no-select flex size-10 shrink-0 items-center justify-center rounded-full"
+            className="mv-btn-3d-light mv-no-select flex size-11 shrink-0 items-center justify-center rounded-full"
           >
             <ArrowLeft aria-hidden="true" className="size-4" strokeWidth={1.6} />
           </Link>
@@ -364,7 +381,7 @@ export function ProductPurchasePanel({
                     disabled={!available}
                     aria-pressed={selected}
                     className={cn(
-                      'mv-no-select h-10 shrink-0 whitespace-nowrap rounded-full px-3 text-[10px] font-semibold uppercase tracking-[0.08em]',
+                      'mv-no-select h-11 shrink-0 whitespace-nowrap rounded-full px-3.5 text-[10px] font-semibold uppercase tracking-[0.08em]',
                       selected ? 'mv-btn-3d-dark' : 'mv-btn-3d-light',
                       !available && 'cursor-not-allowed opacity-35 line-through',
                     )}

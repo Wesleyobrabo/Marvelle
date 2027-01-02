@@ -77,7 +77,7 @@ export function NewsletterForm() {
           aria-invalid={status === 'error' || status === 'server_error'}
           aria-describedby="newsletter-status"
           className={cn(
-            'h-10 min-w-0 flex-1 bg-transparent px-4 text-sm text-[#ffffff] outline-none placeholder:text-white/55 transition-colors duration-150 ease-editorial disabled:opacity-60 lg:h-11',
+            'h-11 min-w-0 flex-1 bg-transparent px-4 text-sm text-[#ffffff] outline-none placeholder:text-white/55 transition-colors duration-150 ease-editorial disabled:opacity-60',
             (status === 'error' || status === 'server_error') && 'placeholder:text-[#ffb300]',
           )}
         />
@@ -85,7 +85,7 @@ export function NewsletterForm() {
           type="submit"
           disabled={status === 'submitting'}
           aria-label={t.subscribeAria}
-          className="mv-btn-3d-accent mv-no-select flex size-10 shrink-0 items-center justify-center rounded-full disabled:opacity-60 lg:size-11"
+          className="mv-btn-3d-accent mv-no-select flex size-11 shrink-0 items-center justify-center rounded-full disabled:opacity-60"
         >
           <ArrowRight aria-hidden="true" className="size-4" strokeWidth={1.75} />
         </button>

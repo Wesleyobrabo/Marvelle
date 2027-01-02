@@ -105,8 +105,8 @@ export function ProductGallery({
       </div>
 
       {displayImages.length > 1 && (
-        <div className="absolute bottom-3 left-1/2 z-10 flex -translate-x-1/2 items-center gap-2 rounded-full bg-background/85 px-3 py-1.5 shadow-[0_2px_10px_rgba(0,0,0,0.08)] backdrop-blur-md lg:hidden">
-          <div className="flex items-center gap-1.5" role="tablist" aria-label={t.gallerySlidesAria}>
+        <div className="absolute bottom-3 left-1/2 z-10 flex -translate-x-1/2 items-center gap-1.5 rounded-full bg-background/90 px-2.5 py-0.5 shadow-[0_4px_14px_rgba(0,0,0,0.12)] backdrop-blur-md lg:hidden">
+          <div className="flex items-center" role="tablist" aria-label={t.gallerySlidesAria}>
             {displayImages.map((_, index) => {
               const active = index === activeIndex
               return (
@@ -117,17 +117,22 @@ export function ProductGallery({
                   aria-selected={active}
                   aria-label={t.viewImageAria(index + 1)}
                   onClick={() => scrollToSlide(index)}
-                  className={cn(
-                    'mv-no-select h-1.5 rounded-full transition-all duration-200',
-                    active ? 'w-4 bg-foreground' : 'w-1.5 bg-foreground/30',
-                  )}
-                />
+                  className="mv-no-select flex h-8 min-w-[24px] items-center justify-center rounded-full"
+                >
+                  <span
+                    aria-hidden="true"
+                    className={cn(
+                      'block h-1.5 rounded-full transition-all duration-200',
+                      active ? 'w-5 bg-[#ffb300]' : 'w-1.5 bg-foreground/30',
+                    )}
+                  />
+                </button>
               )
             })}
           </div>
           <span
             aria-live="polite"
-            className="text-[10px] font-medium tabular-nums text-foreground/75"
+            className="pr-1 text-[10px] font-semibold tabular-nums text-foreground/80"
           >
             {activeIndex + 1} / {displayImages.length}
           </span>

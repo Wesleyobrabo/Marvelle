@@ -1,6 +1,14 @@
 'use client'
 
-import { Check, ChevronsUp, Heart, ShoppingBag } from 'lucide-react'
+import {
+  Check,
+  ChevronsUp,
+  Heart,
+  LayoutGrid,
+  Search,
+  ShoppingBag,
+  Store,
+} from 'lucide-react'
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import { useEffect, useRef, useState, type MouseEvent, type TouchEvent } from 'react'
@@ -17,10 +25,10 @@ import { useOverlays } from './OverlayProvider'
 const DISCOVERED_KEY = 'marvelle_dock_discovered'
 
 const pillCellClass =
-  'mv-soft-raised-sm mv-soft-press mv-no-select relative flex h-11 w-full items-center justify-center gap-1 rounded-full px-1.5 text-[10px] font-semibold uppercase tracking-[0.08em] text-foreground transition-all duration-150 ease-editorial'
+  'mv-soft-raised-sm mv-soft-press mv-no-select relative flex h-12 w-full flex-col items-center justify-center gap-0.5 rounded-[18px] px-1 text-[9px] font-semibold uppercase tracking-[0.07em] text-foreground transition-all duration-150 ease-editorial active:scale-[0.96]'
 
 const activePillClass =
-  'mv-no-select relative flex h-11 w-full items-center justify-center gap-1 rounded-full bg-[#000000] px-1.5 text-[10px] font-semibold uppercase tracking-[0.08em] text-[#ffffff] shadow-[4px_4px_10px_#cccccc,-3px_-3px_8px_#ffffff] transition-all duration-150 ease-editorial active:scale-[0.97]'
+  'mv-no-select relative flex h-12 w-full flex-col items-center justify-center gap-0.5 rounded-[18px] bg-[#0a0a0a] px-1 text-[9px] font-semibold uppercase tracking-[0.07em] text-[#ffffff] shadow-[4px_4px_10px_rgba(0,0,0,0.16),-3px_-3px_8px_#ffffff] transition-all duration-150 ease-editorial active:scale-[0.96]'
 
 /** Floating 3D neumorphic bottom navigation for < 1024px with expandable AMOLED pill notifications. */
 export function MobileThumbBar() {
@@ -137,8 +145,6 @@ export function MobileThumbBar() {
     handleOpenDock()
   }
 
-  const showTopPill = Boolean(notification) || !dockDiscovered
-
   return (
     <div
       onTouchStart={handleTouchStart}
@@ -146,18 +152,12 @@ export function MobileThumbBar() {
       onTouchEnd={handleTouchEnd}
       onTouchCancel={handleTouchEnd}
       onClickCapture={handleClickCapture}
-      className="pointer-events-none fixed inset-x-0 bottom-0 z-40 flex flex-col items-center px-2.5 pb-[max(0.5rem,env(safe-area-inset-bottom))] lg:hidden"
+      className="pointer-events-none fixed inset-x-0 bottom-0 z-40 flex flex-col items-center px-2.5 pb-[max(0.625rem,env(safe-area-inset-bottom))] lg:hidden"
     >
-      {/* Expandable AMOLED pill: shows DESLIZE until first interaction, or expands for notifications and retracts cleanly */}
+      {/* Expandable AMOLED pill: shows DESLIZE until first interaction, expands for notifications, or stays as a sleek grabber handle */}
       <div
         aria-live="polite"
-        inert={!showTopPill || undefined}
-        className={cn(
-          'relative z-10 -mb-1 flex w-full max-w-[460px] justify-center overflow-hidden transition-all duration-300 ease-editorial',
-          showTopPill
-            ? 'max-h-11 opacity-100 translate-y-0'
-            : 'pointer-events-none max-h-0 opacity-0 translate-y-2',
-        )}
+        className="relative z-10 -mb-1 flex w-full max-w-[460px] justify-center overflow-visible transition-all duration-300 ease-editorial"
       >
         <button
           type="button"
@@ -171,10 +171,12 @@ export function MobileThumbBar() {
           }
           aria-expanded={notification ? undefined : isDockOpen}
           className={cn(
-            'mv-no-select pointer-events-auto inline-flex touch-none items-center justify-center gap-2 overflow-hidden whitespace-nowrap rounded-t-[18px] border border-b-0 bg-[#000000] text-[#ffffff] transition-all duration-300 ease-editorial active:scale-95',
+            'mv-no-select pointer-events-auto relative inline-flex touch-none items-center justify-center gap-2 whitespace-nowrap rounded-t-[18px] border border-b-0 transition-all duration-300 ease-editorial after:absolute after:-inset-x-3 after:-inset-y-2.5 after:content-[""] active:scale-95',
             notification
-              ? 'h-9 min-w-[230px] max-w-[92%] border-[#ffb300]/45 px-4 shadow-[0_-8px_22px_rgba(0,0,0,0.34)]'
-              : 'h-[28px] min-w-[108px] border-black px-3.5 shadow-[0_-6px_16px_rgba(0,0,0,0.22)]',
+              ? 'h-9 min-w-[230px] max-w-[92%] border-[#ffb300]/45 bg-[#0a0a0a] px-4 text-[#ffffff] shadow-[0_-8px_22px_rgba(0,0,0,0.34)]'
+              : !dockDiscovered
+                ? 'h-[30px] min-w-[112px] border-black bg-[#0a0a0a] px-3.5 text-[#ffffff] shadow-[0_-6px_16px_rgba(0,0,0,0.22)]'
+                : 'h-[18px] min-w-[64px] border-black/[0.08] bg-[rgb(244_243_241/0.94)] px-3 text-foreground/45 backdrop-blur-md',
           )}
         >
           {notification ? (
@@ -203,7 +205,7 @@ export function MobileThumbBar() {
                 {notification.message}
               </span>
             </>
-          ) : (
+          ) : !dockDiscovered ? (
             <>
               <ChevronsUp
                 aria-hidden="true"
@@ -219,6 +221,11 @@ export function MobileThumbBar() {
                 {isEn ? 'Swipe up' : 'Deslize'}
               </span>
             </>
+          ) : (
+            <span
+              aria-hidden="true"
+              className="h-1 w-8 rounded-full bg-foreground/25"
+            />
           )}
         </button>
       </div>
@@ -226,28 +233,32 @@ export function MobileThumbBar() {
       {/* 3D neumorphic floating card bar matching MobileAppDock */}
       <nav
         aria-label={dict.nav.quickNavAria}
-        className="mv-soft-dock pointer-events-auto w-full touch-none rounded-[24px] p-2"
+        className="mv-soft-dock pointer-events-auto w-full touch-none rounded-[24px] p-1.5"
       >
         <div
           className={cn(
-            'grid grid-cols-4 gap-2 transition-all duration-200 ease-editorial',
+            'grid grid-cols-4 gap-1.5 transition-all duration-200 ease-editorial',
             notification && 'scale-[0.985] opacity-45',
           )}
         >
           <button type="button" onClick={openMenu} className={pillCellClass}>
-            <span>{dict.nav.menu}</span>
+            <LayoutGrid aria-hidden="true" className="size-4 shrink-0" strokeWidth={1.65} />
+            <span className="truncate">{dict.nav.menu}</span>
           </button>
           <button type="button" onClick={openSearch} className={pillCellClass}>
-            <span>{dict.nav.search}</span>
+            <Search aria-hidden="true" className="size-4 shrink-0" strokeWidth={1.65} />
+            <span className="truncate">{dict.nav.search}</span>
           </button>
           <Link
             href={withLocalePath('/collection/all', locale)}
             className={shopActive ? activePillClass : pillCellClass}
           >
-            {shopActive && (
-              <span aria-hidden="true" className="size-1.5 shrink-0 rounded-full bg-[#ffb300]" />
-            )}
-            <span>{dict.nav.shop}</span>
+            <Store
+              aria-hidden="true"
+              className={cn('size-4 shrink-0', shopActive && 'text-[#ffb300]')}
+              strokeWidth={1.65}
+            />
+            <span className="truncate">{dict.nav.shop}</span>
           </Link>
           <button
             type="button"
@@ -255,23 +266,22 @@ export function MobileThumbBar() {
             aria-label={dict.nav.openBagAria(itemCount)}
             className={bagActive ? activePillClass : pillCellClass}
           >
-            {bagActive && (
-              <span aria-hidden="true" className="size-1.5 shrink-0 rounded-full bg-[#ffb300]" />
-            )}
-            <span className="inline-flex items-center gap-0.5">
-              {dict.nav.bag}
+            <span className="relative inline-flex items-center justify-center">
+              <ShoppingBag
+                aria-hidden="true"
+                className={cn('size-4 shrink-0', bagActive && 'text-[#ffb300]')}
+                strokeWidth={1.65}
+              />
               {itemCount > 0 && (
                 <span
                   aria-hidden="true"
-                  className={cn(
-                    'tabular-nums',
-                    !bagActive && 'text-foreground',
-                  )}
+                  className="absolute -right-2.5 -top-1.5 inline-flex h-[16px] min-w-[16px] items-center justify-center rounded-full bg-[#ffb300] px-1 text-[9px] font-bold tabular-nums leading-none text-[#000000] shadow-[0_1px_4px_rgba(255,179,0,0.45)]"
                 >
-                  ({itemCount > 99 ? '99+' : itemCount})
+                  {itemCount > 99 ? '99+' : itemCount}
                 </span>
               )}
             </span>
+            <span className="truncate">{dict.nav.bag}</span>
           </button>
         </div>
       </nav>

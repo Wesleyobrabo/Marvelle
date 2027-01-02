@@ -1,5 +1,6 @@
 'use client'
 
+import { ArrowRight } from 'lucide-react'
 import { AnimatePresence, motion } from 'motion/react'
 import Image from 'next/image'
 import Link from 'next/link'
@@ -11,7 +12,7 @@ import { withLocalePath } from '@/lib/i18n/config'
 import type { HeroSectionData } from '@/lib/sanity/types'
 import { cn } from '@/lib/utils'
 
-const SLIDE_INTERVAL_MS = 3800
+const SLIDE_INTERVAL_MS = 5200
 
 type HeroSlide = {
   id: string
@@ -193,7 +194,7 @@ export function HeroSection({ section }: { section: HeroSectionData }) {
         <div
           id={slidePanelId}
           role="tabpanel"
-          className="relative h-[calc(100svh-185px)] max-h-[760px] min-h-[470px] w-full overflow-hidden rounded-[20px] bg-surface sm:rounded-[22px] lg:h-[calc(100svh-160px)]"
+          className="relative h-[calc(100svh-205px)] max-h-[680px] min-h-[410px] w-full overflow-hidden rounded-[20px] bg-surface sm:h-[calc(100svh-185px)] sm:min-h-[470px] sm:rounded-[22px] lg:h-[calc(100svh-160px)] lg:max-h-[760px]"
         >
           <AnimatePresence initial={false} mode="sync" custom={direction}>
             <motion.div
@@ -218,19 +219,19 @@ export function HeroSection({ section }: { section: HeroSectionData }) {
               {activeSlide.textColor === 'white' ? (
                 <div
                   aria-hidden="true"
-                  className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/30 to-transparent"
+                  className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/35 to-black/5"
                 />
               ) : (
                 <div
                   aria-hidden="true"
-                  className="absolute inset-0 bg-gradient-to-t from-white/55 via-transparent to-transparent"
+                  className="absolute inset-0 bg-gradient-to-t from-white/80 via-white/30 to-transparent"
                 />
               )}
 
               <div className="relative flex h-full w-full flex-col justify-end px-5 pb-14 sm:px-8 sm:pb-16 lg:px-12 lg:pb-14">
                 <div
                   className={cn(
-                    'flex max-w-[640px] flex-col items-start gap-3.5 lg:gap-5',
+                    'flex max-w-[640px] flex-col items-start gap-3 lg:gap-5',
                     activeSlide.textColor === 'white' ? 'text-[#ffffff]' : 'text-[#000000]',
                   )}
                 >
@@ -245,7 +246,7 @@ export function HeroSection({ section }: { section: HeroSectionData }) {
                   )}
                   <h1
                     id={headingId}
-                    className="text-balance text-3xl font-medium leading-[1.03] tracking-tight sm:text-5xl lg:text-6xl xl:text-7xl"
+                    className="text-balance text-[32px] font-medium leading-[1.04] tracking-tight sm:text-5xl lg:text-6xl xl:text-7xl"
                   >
                     {activeSlide.title}
                   </h1>
@@ -254,7 +255,7 @@ export function HeroSection({ section }: { section: HeroSectionData }) {
                       className={cn(
                         'max-w-[46ch] text-pretty text-sm leading-relaxed lg:text-base',
                         activeSlide.textColor === 'white'
-                          ? 'text-white/85'
+                          ? 'text-white/90'
                           : 'text-black/80',
                       )}
                     >
@@ -267,14 +268,19 @@ export function HeroSection({ section }: { section: HeroSectionData }) {
                       className={buttonClasses({
                         variant: activeSlide.textColor === 'white' ? 'inverse' : 'outline',
                         className: cn(
-                          'rounded-full px-7',
+                          'group mt-1 rounded-full px-7',
                           activeSlide.textColor === 'black'
                             ? 'border-black bg-white/90 text-black backdrop-blur-md hover:border-[#ffb300] hover:bg-[#ffb300] hover:text-black'
                             : 'hover:border-[#ffb300] hover:bg-[#ffb300] hover:text-black',
                         ),
                       })}
                     >
-                      {activeSlide.cta.label}
+                      <span>{activeSlide.cta.label}</span>
+                      <ArrowRight
+                        aria-hidden="true"
+                        className="size-3.5 transition-transform duration-200 ease-editorial group-hover:translate-x-0.5"
+                        strokeWidth={1.75}
+                      />
                     </Link>
                   )}
                 </div>

@@ -179,7 +179,7 @@ export function CollectionBrowser({ products }: { products: Product[] }) {
                     key={category}
                     type="button"
                     data-id={category}
-                    className="h-8 whitespace-nowrap rounded-full px-3.5 text-[10px] font-medium uppercase tracking-[0.09em] text-foreground/75 transition-colors duration-150 hover:text-foreground data-[checked=true]:text-background"
+                    className="h-11 whitespace-nowrap rounded-full px-4 text-[10px] font-medium uppercase tracking-[0.09em] text-foreground/75 transition-colors duration-150 hover:text-foreground data-[checked=true]:text-background sm:h-9 sm:px-3.5"
                   >
                     {category === ALL_CATEGORIES_ID
                       ? dict.common.viewAllTitle
@@ -211,12 +211,12 @@ export function CollectionBrowser({ products }: { products: Product[] }) {
             type="button"
             onClick={openDrawer}
             aria-haspopup="dialog"
-            className="mv-soft-raised-sm mv-soft-press ml-auto inline-flex h-10 shrink-0 items-center gap-2 rounded-full px-4 text-[10px] font-medium uppercase tracking-[0.1em] text-foreground sm:ml-0"
+            className="mv-soft-raised-sm mv-soft-press ml-auto inline-flex h-11 shrink-0 items-center gap-2 rounded-full px-4 text-[10px] font-medium uppercase tracking-[0.1em] text-foreground sm:ml-0"
           >
             <SlidersHorizontal aria-hidden="true" className="size-3.5" strokeWidth={1.6} />
             <span>{t.filterAndSort}</span>
             {activeCount > 0 && (
-              <span className="flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-foreground px-1 text-[10px] font-medium tabular-nums text-background">
+              <span className="flex h-[20px] min-w-[20px] items-center justify-center rounded-full bg-[#ffb300] px-1.5 text-[10px] font-semibold tabular-nums text-[#000000]">
                 {activeCount}
               </span>
             )}
@@ -245,7 +245,7 @@ export function CollectionBrowser({ products }: { products: Product[] }) {
                   type="button"
                   onClick={chip.onRemove}
                   aria-label={t.removeFilterAria(chip.label)}
-                  className="mv-soft-raised-sm mv-soft-press inline-flex h-9 items-center gap-1.5 rounded-full px-3.5 text-[10px] font-medium uppercase tracking-[0.08em] text-foreground"
+                  className="mv-soft-raised-sm mv-soft-press inline-flex h-11 items-center gap-1.5 rounded-full px-4 text-[10px] font-medium uppercase tracking-[0.08em] text-foreground sm:h-9 sm:px-3.5"
                 >
                   {chip.label}
                   <X aria-hidden="true" className="size-3" strokeWidth={1.6} />
@@ -255,7 +255,7 @@ export function CollectionBrowser({ products }: { products: Product[] }) {
             <button
               type="button"
               onClick={clearAll}
-              className="h-9 px-2 text-[10px] font-medium uppercase tracking-[0.08em] text-foreground/65 underline underline-offset-4 transition-colors duration-150 hover:text-foreground"
+              className="h-11 px-2.5 text-[10px] font-medium uppercase tracking-[0.08em] text-foreground/65 underline underline-offset-4 transition-colors duration-150 hover:text-foreground sm:h-9 sm:px-2"
             >
               {t.clearAll}
             </button>

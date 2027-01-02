@@ -3,7 +3,7 @@
 import { ArrowUpRight, ChevronLeft, ChevronRight, X } from 'lucide-react'
 import Image from 'next/image'
 import Link from 'next/link'
-import { useRef, useState, type SyntheticEvent } from 'react'
+import { useRef, useState, type SyntheticEvent, type TouchEvent } from 'react'
 import useSWR from 'swr'
 import { getCollectionAction } from '@/app/actions/navigation'
 import { LanguageSwitcher } from '@/components/i18n/LanguageSwitcher'
@@ -55,6 +55,8 @@ export function MobileThumbDrawer({
   items: MobileMenuItem[]
 }) {
   const [activeItem, setActiveItem] = useState<MobileMenuItem | null>(null)
+  const [dragY, setDragY] = useState(0)
+  const touchStartY = useRef<number | null>(null)
   const lastActiveItem = useRef<MobileMenuItem | null>(null)
   const { locale, dict } = useLocale()
 
@@ -74,11 +76,36 @@ export function MobileThumbDrawer({
   )
 
   const handleOpenChange = (next: boolean) => {
-    if (!next) setActiveItem(null)
+    if (!next) {
+      setActiveItem(null)
+      setDragY(0)
+      touchStartY.current = null
+    }
     onOpenChange(next)
   }
 
   const close = () => handleOpenChange(false)
+
+  const handleTouchStart = (event: TouchEvent<HTMLDivElement>) => {
+    touchStartY.current = event.touches[0]?.clientY ?? null
+  }
+
+  const handleTouchMove = (event: TouchEvent<HTMLDivElement>) => {
+    if (touchStartY.current === null) return
+    const currentY = event.touches[0]?.clientY ?? touchStartY.current
+    const deltaY = currentY - touchStartY.current
+    if (deltaY > 0) {
+      setDragY(Math.min(deltaY, 240))
+    }
+  }
+
+  const handleTouchEnd = () => {
+    if (dragY > 56) {
+      close()
+    }
+    touchStartY.current = null
+    setDragY(0)
+  }
 
   const stopSheetDrag = (event: SyntheticEvent) => {
     event.stopPropagation()
@@ -88,46 +115,62 @@ export function MobileThumbDrawer({
     <Drawer open={open} onOpenChange={handleOpenChange}>
       <DrawerContent
         layout="bottom"
-        className="mv-soft-sheet max-h-[65dvh] lg:hidden"
+        className="mv-soft-sheet max-h-[78dvh] lg:hidden"
       >
         <div
-          aria-hidden="true"
-          className="mx-auto mt-2.5 h-1 w-10 shrink-0 rounded-full bg-foreground/20"
-        />
-        <div className="flex h-14 shrink-0 items-center justify-between gap-2 border-b border-black/[0.06] px-4">
-          <div className="flex min-w-0 items-center gap-2.5">
-            {activeItem ? (
-              <>
-                <button
-                  type="button"
-                  aria-label={dict.common.back}
-                  onClick={() => setActiveItem(null)}
-                  className="mv-soft-raised-sm mv-soft-press mv-no-select flex size-10 shrink-0 items-center justify-center rounded-full text-foreground"
-                >
-                  <ChevronLeft aria-hidden="true" className="size-4" strokeWidth={1.6} />
-                </button>
-                <DrawerTitle className="eyebrow truncate text-foreground">
-                  {activeItem.label}
-                </DrawerTitle>
-              </>
-            ) : (
-              <>
-                <span aria-hidden="true" className="size-1.5 shrink-0 rounded-full bg-foreground" />
-                <DrawerTitle className="eyebrow text-foreground">{dict.nav.menu}</DrawerTitle>
-              </>
-            )}
+          className="flex min-h-0 flex-1 flex-col"
+          style={
+            dragY > 0
+              ? { transform: `translateY(${dragY}px)`, transition: 'none' }
+              : undefined
+          }
+        >
+        <div
+          className="shrink-0 touch-none border-b border-black/[0.06]"
+          onTouchStart={handleTouchStart}
+          onTouchMove={handleTouchMove}
+          onTouchEnd={handleTouchEnd}
+          onTouchCancel={handleTouchEnd}
+        >
+          <div
+            aria-hidden="true"
+            className="mx-auto mt-2.5 h-1 w-10 shrink-0 rounded-full bg-foreground/20"
+          />
+          <div className="flex h-14 shrink-0 items-center justify-between gap-2 px-4">
+            <div className="flex min-w-0 items-center gap-2.5">
+              {activeItem ? (
+                <>
+                  <button
+                    type="button"
+                    aria-label={dict.common.back}
+                    onClick={() => setActiveItem(null)}
+                    className="mv-soft-raised-sm mv-soft-press mv-no-select flex size-11 shrink-0 items-center justify-center rounded-full text-foreground"
+                  >
+                    <ChevronLeft aria-hidden="true" className="size-4" strokeWidth={1.6} />
+                  </button>
+                  <DrawerTitle className="eyebrow truncate text-foreground">
+                    {activeItem.label}
+                  </DrawerTitle>
+                </>
+              ) : (
+                <>
+                  <span aria-hidden="true" className="size-1.5 shrink-0 rounded-full bg-[#ffb300]" />
+                  <DrawerTitle className="eyebrow text-foreground">{dict.nav.menu}</DrawerTitle>
+                </>
+              )}
+            </div>
+            <DrawerClose
+              aria-label={dict.common.close}
+              className="mv-soft-raised-sm mv-soft-press mv-no-select flex size-11 shrink-0 items-center justify-center rounded-full text-foreground"
+            >
+              <X aria-hidden="true" className="size-4" strokeWidth={1.6} />
+            </DrawerClose>
           </div>
-          <DrawerClose
-            aria-label={dict.common.close}
-            className="mv-soft-raised-sm mv-soft-press mv-no-select flex size-10 shrink-0 items-center justify-center rounded-full text-foreground"
-          >
-            <X aria-hidden="true" className="size-4" strokeWidth={1.6} />
-          </DrawerClose>
         </div>
         <DrawerDescription className="sr-only">{dict.nav.mobileMenuDesc}</DrawerDescription>
 
         <div
-          className="no-scrollbar h-[292px] shrink-0 overflow-y-auto overflow-x-hidden overscroll-contain [-webkit-overflow-scrolling:touch]"
+          className="no-scrollbar min-h-[260px] flex-1 overflow-y-auto overflow-x-hidden overscroll-contain [-webkit-overflow-scrolling:touch]"
           onTouchStart={stopSheetDrag}
           onTouchMove={stopSheetDrag}
           onPointerDown={stopSheetDrag}
@@ -291,7 +334,7 @@ export function MobileThumbDrawer({
 
           <div
             aria-hidden="true"
-            className="pointer-events-none sticky bottom-0 h-6 bg-gradient-to-t from-[#ffffff] to-transparent"
+            className="pointer-events-none sticky bottom-0 h-6 bg-gradient-to-t from-[var(--mv-sheet-bg)] to-transparent"
           />
         </div>
 
@@ -331,6 +374,7 @@ export function MobileThumbDrawer({
             </Link>
           </div>
         )}
+        </div>
       </DrawerContent>
     </Drawer>
   )

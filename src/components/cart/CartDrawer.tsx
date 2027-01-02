@@ -176,11 +176,11 @@ export function CartDrawer() {
               <DrawerTitle className="eyebrow flex items-center gap-2 text-foreground">
                 <span
                   aria-hidden="true"
-                  className="size-1.5 rounded-full bg-foreground"
+                  className="size-1.5 rounded-full bg-[#ffb300]"
                 />
                 {title}
               </DrawerTitle>
-              <DrawerCloseButton />
+              <DrawerCloseButton className="size-11" />
             </div>
           </div>
 
@@ -197,7 +197,7 @@ export function CartDrawer() {
               <button
                 type="button"
                 onClick={clearError}
-                className="h-10 shrink-0 px-2 text-[11px] font-medium uppercase tracking-[0.08em] underline underline-offset-4"
+                className="h-11 shrink-0 px-2 text-[11px] font-medium uppercase tracking-[0.08em] underline underline-offset-4"
               >
                 {locale === 'en' ? 'Dismiss' : 'Fechar'}
               </button>
@@ -347,81 +347,97 @@ export function CartDrawer() {
           </div>
 
           {/* Anchored footer actions */}
-          {mode === 'bag' && lines.length > 0 && (
-            <div className="shrink-0 border-t border-black/[0.06] bg-[#ffffff] px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-4 lg:px-5">
-              <div className="flex flex-col gap-2">
-                <p className="text-xs text-foreground/70">
-                  {remaining > 0 ? (
-                    <>
-                      {t.addForFreeShippingPrefix}{' '}
-                      <span className="font-medium tabular-nums text-foreground">
-                        {formatMoney(moneyFromAmount(remaining, currency), locale)}
-                      </span>{' '}
-                      {t.addForFreeShippingSuffix}
-                    </>
-                  ) : (
-                    t.freeShippingUnlocked
-                  )}
-                </p>
-                <div
-                  role="progressbar"
-                  aria-label={t.freeShippingProgressAria}
-                  aria-valuemin={0}
-                  aria-valuemax={100}
-                  aria-valuenow={Math.round(progress)}
-                  className="mv-soft-inset h-2.5 w-full overflow-hidden rounded-full p-[1px]"
-                >
+          {mode === 'bag' && lines.length > 0 && (() => {
+            const formattedSubtotal = formatMoney(
+              cart?.cost.subtotalAmount ?? moneyFromAmount(0, currency),
+              locale,
+            )
+            const checkoutLabel = `${locale === 'en' ? 'Checkout' : 'Finalizar compra'} · ${formattedSubtotal}`
+
+            return (
+              <div className="shrink-0 border-t border-black/[0.06] bg-[#ffffff] px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3.5 lg:px-5">
+                <div className="flex flex-col gap-2">
+                  <p className="flex items-center gap-1.5 text-xs text-foreground/75">
+                    {remaining > 0 ? (
+                      <span>
+                        {t.addForFreeShippingPrefix}{' '}
+                        <span className="font-semibold tabular-nums text-foreground">
+                          {formatMoney(moneyFromAmount(remaining, currency), locale)}
+                        </span>{' '}
+                        {t.addForFreeShippingSuffix}
+                      </span>
+                    ) : (
+                      <>
+                        <span
+                          aria-hidden="true"
+                          className="size-2 shrink-0 rounded-full bg-[#ffb300] shadow-[0_0_8px_rgba(255,179,0,0.65)]"
+                        />
+                        <span className="font-medium text-foreground">
+                          {t.freeShippingUnlocked}
+                        </span>
+                      </>
+                    )}
+                  </p>
                   <div
-                    className="h-full rounded-full bg-gradient-to-r from-[#ffb300] via-[#ffc533] to-[#ffd55c] shadow-[0_1px_6px_rgba(255,179,0,0.45),inset_0_1px_1px_rgba(255,255,255,0.65)] transition-[width] duration-300 ease-editorial"
-                    style={{ width: `${Math.max(progress, subtotal > 0 ? 6 : 0)}%` }}
-                  />
+                    role="progressbar"
+                    aria-label={t.freeShippingProgressAria}
+                    aria-valuemin={0}
+                    aria-valuemax={100}
+                    aria-valuenow={Math.round(progress)}
+                    className="mv-soft-inset h-2.5 w-full overflow-hidden rounded-full p-[1px]"
+                  >
+                    <div
+                      className="h-full rounded-full bg-gradient-to-r from-[#ffb300] via-[#ffc533] to-[#ffd55c] shadow-[0_1px_6px_rgba(255,179,0,0.45),inset_0_1px_1px_rgba(255,255,255,0.65)] transition-[width] duration-300 ease-editorial"
+                      style={{ width: `${Math.max(progress, subtotal > 0 ? 6 : 0)}%` }}
+                    />
+                  </div>
                 </div>
-              </div>
 
-              <div className="mt-4">
-                <CartNifInput />
-              </div>
+                <div className="mt-3">
+                  <CartNifInput collapsible />
+                </div>
 
-              <div className="mt-4 flex items-center justify-between">
-                <span className="eyebrow text-foreground">{t.subtotal}</span>
-                <span className="text-sm font-medium tabular-nums text-foreground">
-                  {formatMoney(cart?.cost.subtotalAmount ?? moneyFromAmount(0, currency), locale)}
-                </span>
-              </div>
-              <p className="mt-1 text-[11px] text-foreground/65">
-                {t.shippingTaxNote}
-              </p>
+                <div className="mt-3 flex items-center justify-between">
+                  <span className="eyebrow text-foreground">{t.subtotal}</span>
+                  <span className="text-sm font-semibold tabular-nums text-foreground">
+                    {formattedSubtotal}
+                  </span>
+                </div>
+                <p className="mt-0.5 text-[11px] text-foreground/65">
+                  {t.shippingTaxNote}
+                </p>
 
-              {isDemoCheckout ? (
-                <button
-                  type="button"
-                  onClick={() => changeMode('checkout')}
-                  className={cn(
-                    buttonClasses({
-                      className: 'mt-4 h-12 w-full rounded-full',
-                    }),
-                  )}
-                >
-                  {locale === 'en' ? 'Checkout' : 'Finalizar compra'}
-                </button>
-              ) : (
-                <a
-                  href={cart?.checkoutUrl ?? '#'}
-                  onClick={(event) => {
-                    if (window.self !== window.top && cart?.checkoutUrl) {
-                      event.preventDefault()
-                      window.open(cart.checkoutUrl, '_blank', 'noopener,noreferrer')
-                    }
-                  }}
-                  className={buttonClasses({
-                    className: 'mt-4 h-12 w-full rounded-full',
-                  })}
-                >
-                  {locale === 'en' ? 'Checkout' : 'Finalizar compra'}
-                </a>
-              )}
-            </div>
-          )}
+                {isDemoCheckout ? (
+                  <button
+                    type="button"
+                    onClick={() => changeMode('checkout')}
+                    className={cn(
+                      buttonClasses({
+                        className: 'mt-3.5 h-[52px] w-full rounded-full tabular-nums',
+                      }),
+                    )}
+                  >
+                    {checkoutLabel}
+                  </button>
+                ) : (
+                  <a
+                    href={cart?.checkoutUrl ?? '#'}
+                    onClick={(event) => {
+                      if (window.self !== window.top && cart?.checkoutUrl) {
+                        event.preventDefault()
+                        window.open(cart.checkoutUrl, '_blank', 'noopener,noreferrer')
+                      }
+                    }}
+                    className={buttonClasses({
+                      className: 'mt-3.5 h-[52px] w-full rounded-full tabular-nums',
+                    })}
+                  >
+                    {checkoutLabel}
+                  </a>
+                )}
+              </div>
+            )
+          })()}
 
           {mode === 'checkout' && (
             <div className="grid shrink-0 grid-cols-[auto_1fr] gap-3 border-t border-black/[0.06] bg-[#ffffff] px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-4 lg:px-5">

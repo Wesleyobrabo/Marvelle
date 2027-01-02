@@ -72,7 +72,7 @@ export function AnnouncementBar({ messages }: { messages: string[] }) {
   return (
     <aside
       aria-label={dict.nav.announcementsAria}
-      className="relative flex h-[36px] items-center justify-center bg-[#000000] text-[#ffffff]"
+      className="relative flex h-[36px] items-center justify-center border-b border-white/[0.06] bg-[#0a0a0a] text-[#ffffff]"
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
       onTouchStart={() => setPaused(true)}

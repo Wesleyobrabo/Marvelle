@@ -11,7 +11,7 @@ import type { CartLine } from '@/lib/shopify/types'
 import { cn } from '@/lib/utils'
 
 const stepButtonClass =
-  'flex size-9 items-center justify-center rounded-full text-foreground transition-all duration-150 ease-editorial hover:bg-black/[0.05] active:scale-95 disabled:cursor-not-allowed disabled:opacity-35'
+  'mv-no-select flex size-11 items-center justify-center rounded-full text-foreground transition-all duration-150 ease-editorial hover:bg-black/[0.05] active:scale-95 disabled:cursor-not-allowed disabled:opacity-35'
 
 type CartLineItemProps = {
   line: CartLine
@@ -48,37 +48,37 @@ export function CartLineItem({
         onClick={onNavigate}
         tabIndex={-1}
         aria-hidden="true"
-        className="relative block h-[112px] w-[90px] shrink-0 overflow-hidden rounded-[14px] bg-surface shadow-[inset_1px_1px_2px_rgba(0,0,0,0.06)]"
+        className="relative block h-[96px] w-[78px] shrink-0 overflow-hidden rounded-[14px] bg-surface shadow-[inset_1px_1px_2px_rgba(0,0,0,0.06)] sm:h-[112px] sm:w-[90px]"
       >
         {image && (
           <Image
             src={image.url}
             alt=""
             fill
-            sizes="90px"
+            sizes="(min-width: 640px) 90px, 78px"
             className="object-cover"
           />
         )}
       </Link>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <div className="flex items-start justify-between gap-3">
+        <div className="flex items-start justify-between gap-2.5">
           <div className="flex min-w-0 flex-col">
             <Link
               href={productHref}
               onClick={onNavigate}
-              className="eyebrow flex min-h-9 items-center truncate text-foreground transition-colors duration-150 ease-editorial hover:text-foreground/65"
+              className="eyebrow flex min-h-11 items-center truncate text-foreground transition-colors duration-150 ease-editorial hover:text-foreground/65"
             >
               {productTitle}
             </Link>
-            {options && <p className="text-xs text-foreground/65">{options}</p>}
+            {options && <p className="-mt-1 text-xs text-foreground/65">{options}</p>}
           </div>
-          <span className="shrink-0 pt-2 text-xs font-medium tabular-nums text-foreground">
+          <span className="shrink-0 pt-3 text-xs font-semibold tabular-nums text-foreground">
             {formatMoney(line.cost.totalAmount, locale)}
           </span>
         </div>
 
-        <div className="mt-auto flex items-center justify-between gap-3 pt-3">
+        <div className="mt-auto flex items-center justify-between gap-2.5 pt-2.5">
           <div
             role="group"
             aria-label={isEn ? `Quantity for ${productTitle}` : `Quantidade de ${productTitle}`}
@@ -102,14 +102,14 @@ export function CartLineItem({
               className={stepButtonClass}
             >
               {isSingle ? (
-                <Trash2 aria-hidden="true" className="size-3.5" strokeWidth={1.5} />
+                <Trash2 aria-hidden="true" className="size-4" strokeWidth={1.5} />
               ) : (
-                <Minus aria-hidden="true" className="size-3.5" strokeWidth={1.5} />
+                <Minus aria-hidden="true" className="size-4" strokeWidth={1.5} />
               )}
             </button>
             <span
               aria-live="polite"
-              className="flex h-9 w-8 items-center justify-center text-xs font-medium tabular-nums text-foreground"
+              className="flex h-11 w-7 items-center justify-center text-xs font-medium tabular-nums text-foreground"
             >
               {line.quantity}
             </span>
@@ -120,7 +120,7 @@ export function CartLineItem({
               aria-label={isEn ? 'Increase quantity' : 'Aumentar quantidade'}
               className={stepButtonClass}
             >
-              <Plus aria-hidden="true" className="size-3.5" strokeWidth={1.5} />
+              <Plus aria-hidden="true" className="size-4" strokeWidth={1.5} />
             </button>
           </div>
 
@@ -129,7 +129,7 @@ export function CartLineItem({
               type="button"
               onClick={() => onRemove(line.id)}
               disabled={isPending}
-              className="mv-no-select h-9 px-1 text-[11px] font-medium uppercase tracking-[0.08em] text-foreground/65 underline underline-offset-4 transition-colors duration-150 ease-editorial hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
+              className="mv-no-select inline-flex h-11 items-center px-2.5 text-[11px] font-medium uppercase tracking-[0.08em] text-foreground/65 underline underline-offset-4 transition-colors duration-150 ease-editorial hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
             >
               {isEn ? 'Remove' : 'Remover'}
             </button>

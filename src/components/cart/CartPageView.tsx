@@ -68,7 +68,7 @@ export function CartPageView() {
 
   return (
     <div className="min-h-[70svh] w-full bg-[#ffffff]">
-      <div className="mx-auto flex w-full max-w-[1200px] flex-col gap-8 px-4 pb-20 pt-8 sm:px-6 lg:px-10 lg:pt-12">
+      <div className="mx-auto flex w-full max-w-[1200px] flex-col gap-8 px-4 pb-[calc(7.5rem+env(safe-area-inset-bottom))] pt-8 sm:px-6 lg:px-10 lg:pb-20 lg:pt-12">
         <header className="flex flex-col gap-3 border-b border-border pb-6">
           <p className="eyebrow flex items-center gap-2 text-muted-foreground">
             <span aria-hidden="true" className="size-1.5 rounded-full bg-accent" />
@@ -88,7 +88,7 @@ export function CartPageView() {
             <button
               type="button"
               onClick={clearError}
-              className="mv-no-select h-10 shrink-0 px-2 text-[11px] font-medium uppercase tracking-[0.08em] underline underline-offset-4"
+              className="mv-no-select h-11 shrink-0 px-2 text-[11px] font-medium uppercase tracking-[0.08em] underline underline-offset-4"
             >
               {dict.common.close}
             </button>

@@ -130,7 +130,7 @@ export function WishlistButton({
             : `Guardar ${productTitle} nos favoritos`
       }
       className={cn(
-        'mv-no-select flex size-9 items-center justify-center rounded-full border border-black/10 bg-[#ffffff]/80 backdrop-blur-md transition-all duration-150 hover:bg-[#ffffff] active:scale-90 disabled:opacity-60',
+        "mv-no-select relative flex size-10 items-center justify-center rounded-full border border-black/10 bg-[#ffffff]/85 backdrop-blur-md transition-all duration-150 before:absolute before:-inset-1 before:content-[''] hover:bg-[#ffffff] active:scale-90 disabled:opacity-60",
         className,
       )}
     >

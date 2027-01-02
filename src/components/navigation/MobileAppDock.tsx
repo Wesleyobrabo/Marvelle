@@ -142,7 +142,7 @@ export function MobileAppDock({
         </DrawerDescription>
 
         <div
-          className="mv-soft-dock flex h-[408px] flex-col overflow-hidden"
+          className="mv-soft-dock flex h-[min(424px,74dvh)] flex-col overflow-hidden"
           style={
             dragY > 0
               ? {
@@ -186,7 +186,7 @@ export function MobileAppDock({
                     role="tab"
                     aria-selected={tab === 'campaigns'}
                     data-id="campaigns"
-                    className="mv-no-select h-10 whitespace-nowrap rounded-full px-3.5 text-[10px] font-medium uppercase tracking-[0.09em] text-foreground/70 transition-colors duration-150 data-[checked=true]:text-background"
+                    className="mv-no-select h-11 whitespace-nowrap rounded-full px-3.5 text-[10px] font-medium uppercase tracking-[0.09em] text-foreground/70 transition-colors duration-150 data-[checked=true]:text-background"
                   >
                     {isEn ? 'Campaigns' : 'Campanhas'}
                   </button>
@@ -195,7 +195,7 @@ export function MobileAppDock({
                     role="tab"
                     aria-selected={tab === 'promotions'}
                     data-id="promotions"
-                    className="mv-no-select h-10 whitespace-nowrap rounded-full px-3.5 text-[10px] font-medium uppercase tracking-[0.09em] text-foreground/70 transition-colors duration-150 data-[checked=true]:text-background"
+                    className="mv-no-select h-11 whitespace-nowrap rounded-full px-3.5 text-[10px] font-medium uppercase tracking-[0.09em] text-foreground/70 transition-colors duration-150 data-[checked=true]:text-background"
                   >
                     {isEn ? 'Promotions' : 'Vantagens'}
                   </button>
@@ -204,15 +204,15 @@ export function MobileAppDock({
 
               <DrawerClose
                 aria-label={dict.nav.closeQuickDockAria}
-                className="mv-soft-raised-sm mv-soft-press mv-no-select flex size-10 shrink-0 items-center justify-center rounded-full text-foreground"
+                className="mv-soft-raised-sm mv-soft-press mv-no-select flex size-11 shrink-0 items-center justify-center rounded-full text-foreground"
               >
                 <X aria-hidden="true" className="size-4" strokeWidth={1.6} />
               </DrawerClose>
             </div>
           </div>
 
-          {/* Animated tab stage — locked height so switching tabs never resizes the dock */}
-          <div className="h-[244px] overflow-hidden px-4 pb-3 pt-1">
+          {/* Animated tab stage — fills remaining height smoothly */}
+          <div className="min-h-0 flex-1 overflow-hidden px-4 pb-2.5 pt-1">
             <TransitionPanel
               activeIndex={tab === 'campaigns' ? 0 : 1}
               custom={direction}
@@ -221,7 +221,7 @@ export function MobileAppDock({
               className="h-full"
             >
               {/* Panel 0: Full-bleed Campaigns */}
-              <div className="flex h-[228px] flex-col justify-between">
+              <div className="flex h-full flex-col justify-between">
                 {campaigns.length > 0 ? (
                   <div className="no-scrollbar -mx-4 -my-1.5 flex snap-x snap-mandatory gap-3.5 overflow-x-auto px-4 py-3">
                     {campaigns.map((campaign) => (
@@ -283,7 +283,7 @@ export function MobileAppDock({
                   <Link
                     href={withLocalePath('/collection/all', locale)}
                     onClick={() => onOpenChange(false)}
-                    className="shrink-0 text-[10px] font-medium uppercase tracking-[0.08em] text-foreground underline underline-offset-4 active:opacity-60"
+                    className="inline-flex min-h-11 shrink-0 items-center px-2 -mr-2 text-[10px] font-medium uppercase tracking-[0.08em] text-foreground underline underline-offset-4 active:opacity-60"
                   >
                     {dict.common.viewAll}
                   </Link>
@@ -291,7 +291,7 @@ export function MobileAppDock({
               </div>
 
               {/* Panel 1: Promotions & Perks */}
-              <div className="flex h-[228px] flex-col justify-between">
+              <div className="flex h-full flex-col justify-between">
                 <div className="mv-soft-raised no-scrollbar flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto rounded-[24px] p-3.5">
                   {freeShippingThreshold > 0 && (
                     <div className="flex shrink-0 flex-col gap-2">
@@ -300,10 +300,10 @@ export function MobileAppDock({
                           ? dict.cart.freeShippingUnlocked
                           : `${dict.cart.addForFreeShippingPrefix} ${formatMoney(moneyFromAmount(remaining, currency), locale)} ${dict.cart.addForFreeShippingSuffix}`}
                       </p>
-                      <div className="mv-soft-inset h-1.5 w-full overflow-hidden rounded-full">
+                      <div className="mv-soft-inset h-2 w-full overflow-hidden rounded-full p-[1px]">
                         <div
-                          className="h-full rounded-full bg-foreground transition-all duration-300"
-                          style={{ width: `${shippingProgress}%` }}
+                          className="h-full rounded-full bg-gradient-to-r from-[#ffb300] via-[#ffc533] to-[#ffd55c] shadow-[0_1px_6px_rgba(255,179,0,0.45),inset_0_1px_1px_rgba(255,255,255,0.65)] transition-all duration-300"
+                          style={{ width: `${Math.max(shippingProgress, subtotal > 0 ? 6 : 0)}%` }}
                         />
                       </div>
                     </div>
@@ -317,7 +317,7 @@ export function MobileAppDock({
                       >
                         <span
                           aria-hidden="true"
-                          className="mt-1.5 size-1 shrink-0 rounded-full bg-foreground"
+                          className="mt-1.5 size-1.5 shrink-0 rounded-full bg-[#ffb300]"
                         />
                         <span>{message}</span>
                       </li>
@@ -325,11 +325,11 @@ export function MobileAppDock({
                   </ul>
                 </div>
 
-                <div className="grid shrink-0 grid-cols-2 gap-3 pt-3">
+                <div className="grid shrink-0 grid-cols-2 gap-3 pt-2.5">
                   <Link
                     href={withLocalePath('/collection/new', locale)}
                     onClick={() => onOpenChange(false)}
-                    className="mv-soft-raised-sm mv-soft-press flex items-center justify-between rounded-full px-4 py-2.5 text-[10px] font-medium uppercase tracking-[0.09em] text-foreground"
+                    className="mv-soft-raised-sm mv-soft-press flex h-11 items-center justify-between rounded-full px-4 text-[10px] font-medium uppercase tracking-[0.09em] text-foreground"
                   >
                     <span>{isEn ? 'New Arrivals' : 'Novidades'}</span>
                     <ArrowUpRight
@@ -341,7 +341,7 @@ export function MobileAppDock({
                   <Link
                     href={withLocalePath('/collection/best-sellers', locale)}
                     onClick={() => onOpenChange(false)}
-                    className="mv-soft-raised-sm mv-soft-press flex items-center justify-between rounded-full px-4 py-2.5 text-[10px] font-medium uppercase tracking-[0.09em] text-foreground"
+                    className="mv-soft-raised-sm mv-soft-press flex h-11 items-center justify-between rounded-full px-4 text-[10px] font-medium uppercase tracking-[0.09em] text-foreground"
                   >
                     <span>{isEn ? 'Best Sellers' : 'Mais Vendidos'}</span>
                     <ArrowUpRight
@@ -407,7 +407,7 @@ export function MobileAppDock({
                 {itemCount > 0 && (
                   <span
                     aria-hidden="true"
-                    className="absolute right-1.5 top-1.5 flex h-[17px] min-w-[17px] items-center justify-center rounded-full bg-foreground px-1 text-[9px] font-medium tabular-nums text-background"
+                    className="absolute right-1.5 top-1.5 flex h-[17px] min-w-[17px] items-center justify-center rounded-full bg-[#ffb300] px-1 text-[9px] font-bold tabular-nums text-[#000000] shadow-[0_1px_4px_rgba(255,179,0,0.45)]"
                   >
                     {itemCount > 99 ? '99+' : itemCount}
                   </span>

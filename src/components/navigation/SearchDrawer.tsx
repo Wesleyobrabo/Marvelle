@@ -4,7 +4,7 @@ import { ArrowUpRight, Search, X } from 'lucide-react'
 import Image from 'next/image'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type TouchEvent } from 'react'
 import useSWR from 'swr'
 import { searchProductsAction } from '@/app/actions/search'
 import { useLocale } from '@/components/i18n/LocaleProvider'
@@ -42,6 +42,8 @@ export function SearchDrawer({
   const t = dict.search
   const [query, setQuery] = useState('')
   const [debouncedQuery, setDebouncedQuery] = useState('')
+  const [dragY, setDragY] = useState(0)
+  const touchStartY = useRef<number | null>(null)
   const inputRef = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
@@ -85,65 +87,104 @@ export function SearchDrawer({
     if (!next) {
       setQuery('')
       setDebouncedQuery('')
+      setDragY(0)
+      touchStartY.current = null
     }
     onOpenChange(next)
   }
 
+  const handleTouchStart = (event: TouchEvent<HTMLDivElement>) => {
+    touchStartY.current = event.touches[0]?.clientY ?? null
+  }
+
+  const handleTouchMove = (event: TouchEvent<HTMLDivElement>) => {
+    if (touchStartY.current === null) return
+    const currentY = event.touches[0]?.clientY ?? touchStartY.current
+    const deltaY = currentY - touchStartY.current
+    if (deltaY > 0) {
+      setDragY(Math.min(deltaY, 240))
+    }
+  }
+
+  const handleTouchEnd = () => {
+    if (dragY > 56) {
+      handleOpenChange(false)
+    }
+    touchStartY.current = null
+    setDragY(0)
+  }
+
   return (
     <Drawer open={open} onOpenChange={handleOpenChange}>
-      <DrawerContent layout="modal" className="mv-soft-sheet">
+      <DrawerContent layout="modal" className="mv-soft-sheet min-h-[52dvh] lg:min-h-0">
         <div
-          aria-hidden="true"
-          className="mx-auto mt-2.5 h-1 w-10 shrink-0 rounded-full bg-foreground/20 lg:hidden"
-        />
-        <div className="flex shrink-0 items-center gap-2.5 border-b border-black/[0.06] px-4 py-3 lg:px-6 lg:py-4">
-          <div className="mv-soft-inset flex min-w-0 flex-1 items-center gap-2.5 rounded-full pl-4 pr-1.5 focus-within:ring-2 focus-within:ring-[#ffb300]">
-            <Search
-              aria-hidden="true"
-              className="size-4 shrink-0 text-foreground/60"
-              strokeWidth={1.5}
-            />
-            <form
-              role="search"
-              className="flex min-w-0 flex-1 items-center"
-              onSubmit={(event) => {
-                event.preventDefault()
-                const q = query.trim()
-                if (!q) return
-                handleOpenChange(false)
-                router.push(withLocalePath(`/search?q=${encodeURIComponent(q)}`, locale))
-              }}
-            >
-              <DrawerTitle className="sr-only">{t.title}</DrawerTitle>
-              <input
-                ref={inputRef}
-                type="search"
-                inputMode="search"
-                enterKeyHint="search"
-                value={query}
-                onChange={(event) => setQuery(event.target.value)}
-                placeholder={t.placeholder}
-                aria-label={t.placeholder}
-                autoComplete="off"
-                className="h-11 w-full min-w-0 bg-transparent text-sm text-foreground outline-none placeholder:text-foreground/50 [&::-webkit-search-cancel-button]:hidden lg:h-12 lg:text-[15px]"
+          className="flex min-h-0 flex-1 flex-col"
+          style={
+            dragY > 0
+              ? { transform: `translateY(${dragY}px)`, transition: 'none' }
+              : undefined
+          }
+        >
+        <div
+          className="shrink-0 touch-none lg:touch-auto"
+          onTouchStart={handleTouchStart}
+          onTouchMove={handleTouchMove}
+          onTouchEnd={handleTouchEnd}
+          onTouchCancel={handleTouchEnd}
+        >
+          <div
+            aria-hidden="true"
+            className="mx-auto mt-2.5 h-1 w-10 shrink-0 rounded-full bg-foreground/20 lg:hidden"
+          />
+          <div className="flex shrink-0 items-center gap-2.5 border-b border-black/[0.06] px-4 py-3 lg:px-6 lg:py-4">
+            <div className="mv-soft-inset flex min-w-0 flex-1 items-center gap-2.5 rounded-full pl-4 pr-1 focus-within:ring-2 focus-within:ring-[#ffb300]">
+              <Search
+                aria-hidden="true"
+                className="size-4 shrink-0 text-foreground/60"
+                strokeWidth={1.5}
               />
-            </form>
-            {query.length > 0 && (
-              <button
-                type="button"
-                onClick={() => {
-                  setQuery('')
-                  setDebouncedQuery('')
-                  inputRef.current?.focus()
+              <form
+                role="search"
+                className="flex min-w-0 flex-1 items-center"
+                onSubmit={(event) => {
+                  event.preventDefault()
+                  const q = query.trim()
+                  if (!q) return
+                  handleOpenChange(false)
+                  router.push(withLocalePath(`/search?q=${encodeURIComponent(q)}`, locale))
                 }}
-                aria-label={t.clearAria}
-                className="mv-soft-raised-sm mv-soft-press mv-no-select flex size-10 shrink-0 items-center justify-center rounded-full text-foreground"
               >
-                <X aria-hidden="true" className="size-4" strokeWidth={1.75} />
-              </button>
-            )}
+                <DrawerTitle className="sr-only">{t.title}</DrawerTitle>
+                <input
+                  ref={inputRef}
+                  type="search"
+                  inputMode="search"
+                  enterKeyHint="search"
+                  value={query}
+                  onChange={(event) => setQuery(event.target.value)}
+                  placeholder={t.placeholder}
+                  aria-label={t.placeholder}
+                  autoComplete="off"
+                  className="h-11 w-full min-w-0 bg-transparent text-base text-foreground outline-none placeholder:text-foreground/50 [&::-webkit-search-cancel-button]:hidden lg:h-12 lg:text-[15px]"
+                />
+              </form>
+              {query.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setQuery('')
+                    setDebouncedQuery('')
+                    inputRef.current?.focus()
+                  }}
+                  aria-label={t.clearAria}
+                  className="mv-soft-raised-sm mv-soft-press mv-no-select flex size-11 shrink-0 items-center justify-center rounded-full text-foreground"
+                >
+                  <X aria-hidden="true" className="size-4" strokeWidth={1.75} />
+                </button>
+              )}
+            </div>
+            <DrawerCloseButton className="hidden size-11 lg:inline-flex" />
           </div>
-          <DrawerCloseButton className="hidden size-10 lg:inline-flex" />
         </div>
         <DrawerDescription className="sr-only">
           {t.description}
@@ -159,7 +200,7 @@ export function SearchDrawer({
             <div className="flex flex-col gap-7 py-5">
               <section className="flex flex-col gap-3" aria-label={t.popularHeading}>
                 <p className="eyebrow flex items-center gap-2 px-0.5 text-foreground/65">
-                  <span aria-hidden="true" className="size-1.5 rounded-full bg-foreground" />
+                  <span aria-hidden="true" className="size-1.5 rounded-full bg-[#ffb300]" />
                   {t.popularHeading}
                 </p>
                 <div className="flex flex-wrap gap-2.5">
@@ -168,7 +209,7 @@ export function SearchDrawer({
                       key={term}
                       type="button"
                       onClick={() => setQuery(term)}
-                      className="mv-soft-raised-sm mv-soft-press inline-flex h-10 items-center rounded-full px-4 text-[11px] font-medium uppercase tracking-[0.08em] text-foreground"
+                      className="mv-soft-raised-sm mv-soft-press inline-flex h-11 items-center rounded-full px-4 text-[11px] font-medium uppercase tracking-[0.08em] text-foreground"
                     >
                       {term}
                     </button>
@@ -178,7 +219,7 @@ export function SearchDrawer({
 
               <section className="flex flex-col gap-3" aria-label={t.exploreHeading}>
                 <p className="eyebrow flex items-center gap-2 px-0.5 text-foreground/65">
-                  <span aria-hidden="true" className="size-1.5 rounded-full bg-foreground" />
+                  <span aria-hidden="true" className="size-1.5 rounded-full bg-[#ffb300]" />
                   {t.exploreHeading}
                 </p>
                 <ul className="flex flex-col gap-2.5">
@@ -272,7 +313,7 @@ export function SearchDrawer({
                         key={term}
                         type="button"
                         onClick={() => setQuery(term)}
-                        className="mv-soft-raised-sm mv-soft-press inline-flex h-10 items-center rounded-full px-4 text-[11px] font-medium uppercase tracking-[0.08em] text-foreground"
+                        className="mv-soft-raised-sm mv-soft-press inline-flex h-11 items-center rounded-full px-4 text-[11px] font-medium uppercase tracking-[0.08em] text-foreground"
                       >
                         {term}
                       </button>
@@ -289,6 +330,7 @@ export function SearchDrawer({
           <DrawerClose className="mv-soft-raised-sm mv-soft-press inline-flex h-12 w-full items-center justify-center rounded-full text-[11px] font-medium uppercase tracking-[0.09em] text-foreground">
             {dict.common.close}
           </DrawerClose>
+        </div>
         </div>
       </DrawerContent>
     </Drawer>
