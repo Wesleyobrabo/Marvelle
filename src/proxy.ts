@@ -1,6 +1,10 @@
 import { clerkMiddleware, createRouteMatcher } from '@clerk/nextjs/server'
-import { NextResponse } from 'next/server'
+import { type NextFetchEvent, type NextRequest, NextResponse } from 'next/server'
 import { isUrlLocale, LOCALE_COOKIE, urlLocaleToLocale } from '@/lib/i18n/config'
+
+const HAS_CLERK_KEYS = Boolean(
+  process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY && process.env.CLERK_SECRET_KEY,
+)
 
 const isProtectedAccountRoute = createRouteMatcher([
   '/account(.*)',
@@ -18,76 +22,92 @@ function shouldBypassLocaleRouting(pathname: string): boolean {
   return BYPASS_PREFIXES.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`))
 }
 
-export default clerkMiddleware(
-  async (auth, req) => {
-    if (isProtectedAccountRoute(req)) {
-      const { userId } = await auth()
-      if (!userId) {
-        const signInUrl = new URL('/sign-in', req.url)
-        signInUrl.searchParams.set('redirect_url', req.nextUrl.pathname + req.nextUrl.search)
-        return NextResponse.redirect(signInUrl, 307)
-      }
-    }
+function handleLocaleRouting(req: NextRequest): NextResponse {
+  const { pathname } = req.nextUrl
+  if (shouldBypassLocaleRouting(pathname)) {
+    return NextResponse.next()
+  }
 
-    const { pathname } = req.nextUrl
-    if (shouldBypassLocaleRouting(pathname)) {
-      return NextResponse.next()
+  const firstSegment = pathname.split('/')[1] ?? ''
+  if (isUrlLocale(firstSegment)) {
+    const response = NextResponse.next()
+    const expectedLocale = urlLocaleToLocale(firstSegment)
+    if (req.cookies.get(LOCALE_COOKIE)?.value !== expectedLocale) {
+      response.cookies.set(LOCALE_COOKIE, expectedLocale, {
+        path: '/',
+        maxAge: 31536000,
+        sameSite: 'lax',
+        secure: req.nextUrl.protocol === 'https:',
+      })
     }
+    return response
+  }
 
-    const firstSegment = pathname.split('/')[1] ?? ''
-    if (isUrlLocale(firstSegment)) {
-      const response = NextResponse.next()
-      const expectedLocale = urlLocaleToLocale(firstSegment)
-      if (req.cookies.get(LOCALE_COOKIE)?.value !== expectedLocale) {
-        response.cookies.set(LOCALE_COOKIE, expectedLocale, {
-          path: '/',
-          maxAge: 31536000,
-          sameSite: 'lax',
-          secure: req.nextUrl.protocol === 'https:',
-        })
-      }
-      return response
-    }
+  const cookieLocale = req.cookies.get(LOCALE_COOKIE)?.value
+  const preferredPrefix = cookieLocale === 'en' ? 'en' : 'pt'
+  const targetUrl = req.nextUrl.clone()
+  targetUrl.pathname = pathname === '/' ? `/${preferredPrefix}` : `/${preferredPrefix}${pathname}`
+  return NextResponse.redirect(targetUrl, 307)
+}
 
-    const cookieLocale = req.cookies.get(LOCALE_COOKIE)?.value
-    const preferredPrefix = cookieLocale === 'en' ? 'en' : 'pt'
-    const targetUrl = req.nextUrl.clone()
-    targetUrl.pathname = pathname === '/' ? `/${preferredPrefix}` : `/${preferredPrefix}${pathname}`
-    return NextResponse.redirect(targetUrl, 307)
-  },
-  {
-    frontendApiProxy: {
-      enabled: Boolean(process.env.NEXT_PUBLIC_CLERK_PROXY_URL),
-    },
-    contentSecurityPolicy: {
-      strict: false,
-      directives: {
-        'script-src': ['self', 'unsafe-inline', 'https://va.vercel-scripts.com'],
-        'img-src': [
-          'self',
-          'data:',
-          'blob:',
-          'https://cdn.shopify.com',
-          'https://cdn.sanity.io',
-          'https://img.clerk.com',
-          'https://images.clerk.dev',
-        ],
-        'connect-src': [
-          'self',
-          'https://*.myshopify.com',
-          'https://vitals.vercel-insights.com',
-          'https://va.vercel-scripts.com',
-        ],
-        'font-src': ['self', 'data:'],
-        'media-src': ['self', 'https://cdn.sanity.io', 'https://cdn.shopify.com'],
-        'object-src': ['none'],
-        'base-uri': ['self'],
-        'form-action': ['self', 'https://*.myshopify.com', 'https://*.shopify.com'],
-        'frame-ancestors': ['self'],
+const clerkProxy = HAS_CLERK_KEYS
+  ? clerkMiddleware(
+      async (auth, req) => {
+        if (isProtectedAccountRoute(req)) {
+          const { userId } = await auth()
+          if (!userId) {
+            const signInUrl = new URL('/sign-in', req.url)
+            signInUrl.searchParams.set(
+              'redirect_url',
+              req.nextUrl.pathname + req.nextUrl.search,
+            )
+            return NextResponse.redirect(signInUrl, 307)
+          }
+        }
+
+        return handleLocaleRouting(req)
       },
-    },
-  },
-)
+      {
+        frontendApiProxy: {
+          enabled: Boolean(process.env.NEXT_PUBLIC_CLERK_PROXY_URL),
+        },
+        contentSecurityPolicy: {
+          strict: false,
+          directives: {
+            'script-src': ['self', 'unsafe-inline', 'https://va.vercel-scripts.com'],
+            'img-src': [
+              'self',
+              'data:',
+              'blob:',
+              'https://cdn.shopify.com',
+              'https://cdn.sanity.io',
+              'https://img.clerk.com',
+              'https://images.clerk.dev',
+            ],
+            'connect-src': [
+              'self',
+              'https://*.myshopify.com',
+              'https://vitals.vercel-insights.com',
+              'https://va.vercel-scripts.com',
+            ],
+            'font-src': ['self', 'data:'],
+            'media-src': ['self', 'https://cdn.sanity.io', 'https://cdn.shopify.com'],
+            'object-src': ['none'],
+            'base-uri': ['self'],
+            'form-action': ['self', 'https://*.myshopify.com', 'https://*.shopify.com'],
+            'frame-ancestors': ['self'],
+          },
+        },
+      },
+    )
+  : null
+
+export default function proxy(req: NextRequest, event: NextFetchEvent) {
+  if (!clerkProxy) {
+    return handleLocaleRouting(req)
+  }
+  return clerkProxy(req, event)
+}
 
 export const config = {
   matcher: [

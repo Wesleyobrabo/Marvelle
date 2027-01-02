@@ -29,6 +29,12 @@ export async function generateMetadata({ params }: AccountPageProps): Promise<Me
 export default async function AccountPage({ params }: AccountPageProps) {
   const { locale: rawLocale } = await params
   const { urlLocale, locale } = resolveRouteLocale(rawLocale)
+  const hasClerkKeys = Boolean(
+    process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY && process.env.CLERK_SECRET_KEY,
+  )
+  if (!hasClerkKeys) {
+    redirect(`/sign-in?redirect_url=/${urlLocale}/account`)
+  }
   const { userId } = await auth()
   if (!userId) {
     redirect(`/sign-in?redirect_url=/${urlLocale}/account`)
